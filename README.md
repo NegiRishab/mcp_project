@@ -49,7 +49,7 @@ mcp_project/
 
 ## Delivery phases
 
-- [ ] Phase 1 — AWS foundation and application deployment: Terraform state, VPC/networking, IAM/security groups, EC2, RDS PostgreSQL, Docker Compose deployment, migrations, and application validation.
+- [ ] Phase 1 — AWS foundation and application deployment: Terraform state bootstrap scaffolded; next implement VPC/networking, IAM/security groups, EC2, RDS PostgreSQL, Docker Compose deployment, migrations, and application validation.
 - [ ] Phase 2 — CloudWatch: host/container/application logs, metrics, dashboards, and alarms.
 - [ ] Phase 3 — MCP server: controlled diagnostic tools and tests.
 - [ ] Phase 4 — Bedrock investigation agent: evidence-based incident analysis.
