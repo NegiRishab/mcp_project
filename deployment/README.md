@@ -1,9 +1,12 @@
 # Application deployment
 
-This directory contains deployment-time configuration for the existing DevSync container images.
+This directory contains deployment-time configuration for the existing DevSync images. Application source and image tags are unchanged.
 
-- `docker-compose.yml`: existing frontend, backend, chat, Redis, MongoDB, and one-shot migration service definitions.
-- `.env.example`: variable-name and placeholder reference only. Create a real `.env` on the deployment host; never commit it.
-- `certs/`: deployment-host-only RDS CA bundle.
+- `docker-compose.yml`: frontend, backend, chat, and one-shot PostgreSQL migration service. It expects external RDS, MongoDB, and Redis URLs.
+- `database-compose.yml`: MongoDB and Redis services for the separate data EC2 instance. MongoDB stores data at `/data/mongodb`.
+- `.env.example`: placeholder reference only. Terraform user data writes runtime environment files on EC2; never commit real values.
+- `certs/`: the app hosts download the Amazon RDS CA bundle during bootstrap.
 
-PostgreSQL is Amazon RDS and is intentionally not defined as a Compose service. No application source code or image build process belongs here.
+Both application EC2 instances share the same MongoDB and Redis host. This is important for meaningful load-balancer tests and shared chat/Pub/Sub behavior. PostgreSQL is Amazon RDS, not a Compose service.
+
+The first app instance runs the migration profile once during bootstrap. The other app instance does not run migrations.
