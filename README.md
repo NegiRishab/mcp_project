@@ -18,7 +18,7 @@ The existing Docker Compose deployment runs the application containers and a one
 - One VPC across two Availability Zones (the ALB and RDS subnet-group requirements make a single-AZ design unsuitable).
 - Four subnets: two public subnets for the internet-facing Application Load Balancer and one NAT Gateway; two private subnets for application and database workloads.
 - Two EC2 application instances behind an Application Load Balancer, so we can generate traffic and observe load distribution and instance-level behavior.
-- One separate EC2 instance for MongoDB with persistent EBS storage.
+- One separate EC2 instance for MongoDB and Redis, with persistent EBS storage for MongoDB.
 - Amazon RDS for PostgreSQL in private subnets.
 - Internet Gateway and one NAT Gateway.
 - Systems Manager for instance administration; no public SSH requirement.
@@ -67,4 +67,4 @@ mcp_project/
 
 ## Current status
 
-Repository scaffolding and deployment-file organization are complete. The remote-state bootstrap scaffold has been removed. The next step is to implement the agreed small AWS infrastructure in Terraform; no AWS resources have been created by this repository setup.
+The local-state Terraform infrastructure and split application/data Compose definitions have been added to the repository. They have not yet been validated on the user's machine or applied; no AWS resources have been created by these repository edits.
