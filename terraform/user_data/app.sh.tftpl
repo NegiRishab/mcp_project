@@ -21,4 +21,8 @@ ENVVARS
 chmod 600 /opt/devsync/.env
 cd /opt/devsync
 docker compose --env-file .env -f docker-compose.yml pull
+%{ if run_migrations ~}
+docker compose --profile migration --env-file .env -f docker-compose.yml pull backend-migrate
+docker compose --profile migration --env-file .env -f docker-compose.yml run --rm backend-migrate
+%{ endif ~}
 docker compose --env-file .env -f docker-compose.yml up -d
