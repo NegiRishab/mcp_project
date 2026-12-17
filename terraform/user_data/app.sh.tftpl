@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euxo pipefail
+dnf update -y
+dnf install -y docker curl
+systemctl enable --now docker
+mkdir -p /usr/local/lib/docker/cli-plugins /opt/devsync/certs
+curl -fsSL https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-linux-x86_64 -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+curl -fsSL '${compose_url}' -o /opt/devsync/docker-compose.yml
+curl -fsSL '${rds_ca_url}' -o /opt/devsync/certs/global-bundle.pem
+cat > /opt/devsync/.env <<'ENVVARS'
+DB_URL=${db_url}
+MONGO_URI=${mongo_uri}
+REDIS_URL=${redis_url}
+JWT_SECRET=${jwt_secret}
+FRONTEND_URL=${frontend_url}
+PUBLIC_FRONTEND_URL=${frontend_url}
+JWT_EXPIRES_IN_HOURS=24
+JWT_REFRESH_EXPIRES_IN_DAYS=7
+ENVVARS
+chmod 600 /opt/devsync/.env
+cd /opt/devsync
+docker compose --env-file .env -f docker-compose.yml pull
+docker compose --env-file .env -f docker-compose.yml up -d
