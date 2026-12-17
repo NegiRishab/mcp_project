@@ -1,33 +1,44 @@
 # Terraform infrastructure
 
-This project uses **one Terraform root with local state**. Run Terraform from this directory (or use `terraform -chdir=terraform`). Do not configure an S3 backend, remote state, DynamoDB lock table, or a bootstrap bucket.
+This is one Terraform root with **local state only**. Run commands from the repository root with `terraform -chdir=terraform`. There is no S3 backend, remote state, DynamoDB lock table, or bootstrap bucket.
 
-## Target infrastructure
+## Resources in this root
 
-- One VPC spanning two Availability Zones.
-- Two public subnets for the internet-facing ALB and one NAT Gateway.
-- Two private subnets for the application and databases.
-- One Internet Gateway and one NAT Gateway.
-- One Application Load Balancer with a target group containing two application EC2 instances.
-- One separate MongoDB EC2 instance with persistent EBS storage.
-- One private Amazon RDS PostgreSQL instance.
-- IAM instance roles and Systems Manager access.
-- Security groups enforcing ALB-to-app, app-to-database, and admin/monitoring access boundaries.
+- One VPC across two Availability Zones.
+- Two public subnets and two private subnets.
+- Internet Gateway and one NAT Gateway.
+- Internet-facing Application Load Balancer.
+- Two private application EC2 instances, each running the existing frontend, backend, and chat images.
+- One private EC2 instance running MongoDB and Redis, with a dedicated encrypted EBS data volume for MongoDB.
+- One private, single-AZ Amazon RDS PostgreSQL instance.
+- Security groups, EC2 IAM role, Systems Manager access, and CloudWatch Agent IAM permissions.
 
-The two-AZ/four-subnet layout is intentional: an Application Load Balancer requires subnets in at least two Availability Zones, and RDS subnet groups are designed to span at least two AZs. This is a compact learning environment, not a multi-AZ database or autoscaling build.
+The two-AZ/four-subnet layout is needed for the ALB and RDS subnet group. This is a compact monitoring lab, not an autoscaling or highly available database design.
 
-## Local state safety
+## Important deployment behavior
 
-- Terraform state remains in the local `terraform/terraform.tfstate` file.
-- The repository `.gitignore` must exclude `*.tfstate`, `*.tfstate.*`, `.terraform/`, and sensitive variable files.
-- Never commit state files or runtime secrets.
-- Back up local state securely before destructive changes or moving the project to another machine.
+- User data installs Docker/Compose and starts the existing images from Docker Hub.
+- The first application host runs the one-shot PostgreSQL migration before starting the application containers.
+- Both application hosts use the same MongoDB and Redis host so load-balanced requests share application data and Pub/Sub.
+- MongoDB data is stored on a separately attached EBS volume.
+- EC2 instances are private and administered through Systems Manager; there is no inbound SSH rule.
+- CloudWatch Agent permissions are attached now. Agent installation/configuration and dashboards are Phase 2 work.
 
-## Workflow
+## Local state and secrets
+
+- Terraform state is stored locally in `terraform/terraform.tfstate`.
+- Terraform-generated database, MongoDB, Redis, and JWT credentials are stored in that state and in EC2 user data. Treat the state as sensitive.
+- The root `.gitignore` excludes state, plans, local provider data, and runtime environment files.
+- Never commit `terraform.tfstate`, `terraform.tfstate.backup`, `terraform.tfvars`, or runtime `.env` files.
+- Back up local state securely before destructive changes.
+
+## Validate and plan
 
 From the repository root:
 
 ```bash
+git pull origin main
+cp terraform/terraform.tfvars.example terraform/terraform.tfvars
 aws sts get-caller-identity --profile stack-of-dreams
 AWS_PROFILE=stack-of-dreams terraform -chdir=terraform init
 AWS_PROFILE=stack-of-dreams terraform -chdir=terraform fmt -check
@@ -35,4 +46,4 @@ AWS_PROFILE=stack-of-dreams terraform -chdir=terraform validate
 AWS_PROFILE=stack-of-dreams terraform -chdir=terraform plan
 ```
 
-Review the account, region, and complete plan before applying. Do not run `apply` until the plan has been reviewed and explicitly approved.
+Before planning, set `allowed_http_cidrs` in the untracked `terraform.tfvars` to the intended client CIDR. Review the account, region, cost-bearing resources, and full plan. Do not apply until the plan has been checked and explicitly approved.
