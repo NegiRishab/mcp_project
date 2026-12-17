@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euxo pipefail
+dnf update -y
+dnf install -y docker curl
+systemctl enable --now docker
+mkdir -p /usr/local/lib/docker/cli-plugins /opt/devsync-data
+curl -fsSL https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-linux-x86_64 -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+# Find the attached EBS device by its NVMe serial (volume ID without hyphens).
+for attempt in $(seq 1 60); do
+  DEVICE=$(lsblk -ndo NAME,SERIAL | awk '$2=="${replace(ebs_volume_id, "-", "")}" {print "/dev/"$1}')
+  if [ -n "$DEVICE" ]; then break; fi
+  sleep 5
+done
+if [ -z "$DEVICE" ]; then echo "Unable to locate EBS volume" >&2; exit 1; fi
+if ! blkid "$DEVICE"; then mkfs -t xfs "$DEVICE"; fi
+mkdir -p /data/mongodb
+UUID=$(blkid -s UUID -o value "$DEVICE")
+grep -q "$UUID" /etc/fstab || echo "UUID=$UUID /data/mongodb xfs defaults,nofail 0 2" >> /etc/fstab
+mount -a
+chown -R 999:999 /data/mongodb
+
+curl -fsSL '${compose_url}' -o /opt/devsync-data/database-compose.yml
+cat > /opt/devsync-data/.env <<'ENVVARS'
+MONGO_ROOT_USERNAME=${mongo_username}
+MONGO_ROOT_PASSWORD=${mongo_password}
+REDIS_PASSWORD=${redis_password}
+ENVVARS
+chmod 600 /opt/devsync-data/.env
+cd /opt/devsync-data
+docker compose --env-file .env -f database-compose.yml pull
+docker compose --env-file .env -f database-compose.yml up -d
