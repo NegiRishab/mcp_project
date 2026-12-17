@@ -6,7 +6,8 @@
 **/.env.*
 !**/.env.example
 
-# Terraform state, plans, and local provider data
+# Terraform state, plans, sensitive variables, and local provider data
+*.tfvars
 **/.terraform/*
 *.tfstate
 *.tfstate.*
