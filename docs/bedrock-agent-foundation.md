@@ -12,6 +12,7 @@ Bedrock does not receive AWS credentials. The local Python process owns the AWS 
 - Python diagnostics for EC2 inventory/status/metrics, active CloudWatch alarms, ALB target health, and RDS status.
 - Bedrock Converse agent with a strict read-only tool allowlist and bounded tool rounds.
 - CLI to run an investigation and optionally save a JSON report.
+- EventBridge-triggered Lambda handler that investigates CloudWatch ALARM events and publishes reports to SNS.
 - Unit tests using fake clients; tests do not require live AWS or Bedrock.
 
 ## Local development
@@ -22,7 +23,7 @@ See ../ai-agent/README.md for installation and CLI usage. Unit tests do not requ
 
 - Discover resources using the configured resource-name prefix; do not hardcode instance IDs, endpoints, or IP addresses.
 - EC2 metric windows are limited to 1–6 hours. Tool counts and output sizes are bounded.
-- The first version does not query raw application logs or perform remediation.
+- The first version does not query raw application logs or perform remediation. The Lambda notification path is informational only.
 - The CloudWatch Agent configuration targets Amazon Linux 2023 and collects host logs only. Container log paths and redaction must be validated after redeployment.
 - Read-only investigation only: no start/stop/reboot/terminate, security-group edits, database writes, Terraform apply/destroy, or other mutation tools.
 - Treat model tool requests as untrusted input. Tool names are allowlisted and every argument is validated in application code.
@@ -35,7 +36,7 @@ See ../ai-agent/README.md for installation and CLI usage. Unit tests do not requ
 3. Confirm CloudWatch Agent installation and metric/log streams on every instance.
 4. Enable the selected Bedrock model in ap-southeast-2 and attach the narrowly scoped policy in ../docs/iam-permissions.md.
 5. Run a read-only investigation, validate evidence, then simulate controlled incidents.
-6. Add notifications and any remediation only as separate phases with human approval.
+6. SNS notifications are implemented as an informational path. Any future remediation must be a separate workflow with explicit human approval.
 
 ## Definition of done
 
