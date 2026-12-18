@@ -80,3 +80,8 @@ def test_instance_id_validation():
 
 def test_alarm_list_returns_empty_state():
     assert make_diagnostics().list_active_alarms()["count"] == 0
+
+
+def test_rds_metrics_reject_resources_outside_lab():
+    with pytest.raises(ValueError):
+        make_diagnostics().get_rds_metrics("unrelated-database")
