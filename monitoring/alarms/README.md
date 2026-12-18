@@ -1,44 +1,20 @@
-# Alarm design
+# CloudWatch alarm thresholds
 
-These are proposed initial lab thresholds, not production SLOs. Tune them after observing normal DevSync traffic. No alarms are created by these documents.
+These are initial lab thresholds, not production SLOs. Tune them after observing normal DevSync traffic. Terraform creates the alarms below; they remain inactive until the monitoring module is applied.
 
-## EC2 application instances
-
-| Signal | Metric | Initial condition | Evaluation |
+| Scope | Metric | Threshold | Evaluation |
 |---|---|---:|---|
-| High CPU | AWS/EC2 CPUUtilization | >= 80% | 5 minutes |
-| Instance status failure | AWS/EC2 StatusCheckFailed | >= 1 | 2 of 2 periods |
-| High memory | DevSync/Host mem_used_percent | >= 85% | 5 minutes |
-| High root disk usage | DevSync/Host disk_used_percent | >= 85% | 5 minutes |
+| Each app EC2 | AWS/EC2 CPUUtilization | >= 80% | 2 consecutive 5-minute periods |
+| Each app EC2 | AWS/EC2 StatusCheckFailed | >= 1 | 2 consecutive 1-minute periods |
+| ALB target group | AWS/ApplicationELB UnHealthyHostCount | >= 1 | 2 consecutive 1-minute periods |
+| ALB target group | AWS/ApplicationELB HTTPCode_Target_5XX_Count | >= 5 | 1 five-minute period |
+| RDS PostgreSQL | AWS/RDS CPUUtilization | >= 80% | 2 consecutive 5-minute periods |
+| RDS PostgreSQL | AWS/RDS FreeStorageSpace | < 5 GiB | 2 consecutive 5-minute periods |
 
-EC2 basic monitoring does not publish memory utilization. Memory and disk metrics require the CloudWatch Agent configuration and an instance role that permits publishing custom metrics.
+## Important behavior
 
-## Application Load Balancer
-
-Use the ALB dimensions for the lab load balancer and target group.
-
-| Signal | Metric | Initial condition |
-|---|---|---:|
-| Unhealthy targets | UnHealthyHostCount | >= 1 for 2 periods |
-| Target-side server errors | HTTPCode_Target_5XX_Count | >= 5 in 5 minutes |
-| Load-balancer errors | HTTPCode_ELB_5XX_Count | >= 5 in 5 minutes |
-| Slow responses | TargetResponseTime | > 1 second for 3 periods |
-
-For low-traffic test periods, count-based thresholds can be noisy. Treat them as lab starting points and inspect the underlying request volume.
-
-## RDS PostgreSQL
-
-| Signal | Metric | Initial condition |
-|---|---|---:|
-| High CPU | CPUUtilization | >= 80% for 5 minutes |
-| Low free storage | FreeStorageSpace | < 5 GiB |
-| High connections | DatabaseConnections | Establish baseline first |
-
-RDS thresholds must be adjusted to the selected DB instance class and allocated storage. Avoid alerting on a generic connection count before observing the workload.
-
-## Alarm behavior
-
-- Use missing-data treatment deliberately; a missing custom metric can indicate an agent or instance problem.
-- Start with alarm state changes only; notification integrations are a later phase.
-- Avoid automatic EC2 or database remediation.
-- Record the alarm name, state reason, timestamp, dimensions, and metric period for later AI investigation.
+- EC2 memory and disk metrics are custom metrics from the CloudWatch Agent; they are displayed on the dashboard but do not currently have alarms.
+- The initial alarm set has no SNS actions and performs no remediation.
+- Missing-data treatment is configured per metric to avoid treating missing telemetry as a confirmed incident.
+- Low-traffic 5xx counts can be noisy. Inspect request volume and tune thresholds after observing normal operation.
+- Review CloudWatch alarm charges before applying the Terraform monitoring module.
