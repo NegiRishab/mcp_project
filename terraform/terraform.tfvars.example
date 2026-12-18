@@ -1,5 +1,5 @@
 aws_region = "ap-southeast-2"
-project_name = "devsync-mcp"
+project_name = "devsync-aiops"
 environment = "lab"
 app_instance_type = "t3.small"
 mongo_instance_type = "t3.small"
