@@ -5,6 +5,24 @@ class Diagnostics:
     def list_lab_instances(self, **kwargs):
         return {"count": 0, "instances": []}
 
+    def get_instance_health(self, **kwargs):
+        return {"state": "running"}
+
+    def get_ec2_metrics(self, **kwargs):
+        return {"metrics": {}}
+
+    def list_active_alarms(self, **kwargs):
+        return {"count": 0, "alarms": []}
+
+    def get_load_balancer_target_health(self, **kwargs):
+        return {"load_balancers_found": 0, "load_balancers": []}
+
+    def get_rds_health(self, **kwargs):
+        return {"count": 0, "databases": []}
+
+    def get_rds_metrics(self, **kwargs):
+        return {"metrics": {}}
+
 
 class Bedrock:
     def converse(self, **kwargs):
