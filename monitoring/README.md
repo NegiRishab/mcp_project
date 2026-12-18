@@ -1,28 +1,52 @@
-# Monitoring foundation
+# CloudWatch monitoring foundation
 
 ## Objective
 
-Collect enough host, container, application, and AWS service telemetry to investigate DevSync incidents without changing the DevSync application source or rebuilding its images.
+Collect host and AWS service telemetry for DevSync without modifying application source code or rebuilding its existing images.
 
-## Phase 1 scope
+## Implemented configuration
 
-1. EC2 host metrics through the CloudWatch Agent: CPU, memory, disk, disk I/O, network, and swap.
-2. Host logs: Linux system logs and CloudWatch Agent operational logs.
-3. Container logs: Docker stdout/stderr logs, enabled only after confirming the Docker logging driver and reviewing logs for accidental secrets.
-4. AWS-managed metrics: EC2 basic monitoring, ALB request/latency/target-health metrics, and RDS metrics.
-5. CloudWatch alarms and a dashboard for the most useful operational signals.
+- CloudWatch Agent JSON: cloudwatch-agent/amazon-cloudwatch-agent.json.
+- Terraform app and data EC2 user-data installs and starts the agent.
+- The EC2 role already attaches AmazonSSMManagedInstanceCore and CloudWatchAgentServerPolicy.
+- Host metrics are published every 60 seconds in the DevSync/Host namespace.
+- Selected Amazon Linux host logs are sent to three log groups with 14-day retention.
 
-## Configuration
+## Collected host signals
 
-- `cloudwatch-agent/amazon-cloudwatch-agent.json` is the initial Linux agent configuration.
-- Log groups use the `/devsync/` prefix. Apply retention policies when the log groups are provisioned.
-- The agent requires an EC2 instance role with the CloudWatch Agent permissions; do not store AWS keys on instances.
-- Keep log collection narrow. Never collect `.env` files, application configuration, credentials, or arbitrary filesystem content.
+- CPU: idle, user, system and I/O wait.
+- Memory used percentage.
+- Root filesystem used percentage and free inodes.
+- Disk read/write bytes and I/O time.
+- TCP established and time-wait connections.
+- Swap used percentage.
+- Host logs: /var/log/messages, /var/log/secure and /var/log/cloud-init-output.log.
 
-## Validation before deployment
+## AWS-managed metrics to use
 
-- Confirm the Linux distribution and actual log paths on the rebuilt EC2 instances.
-- Confirm Docker's logging driver and log file rotation settings before enabling container log collection.
-- Confirm instance role permissions and log-group retention.
-- Review estimated CloudWatch ingestion, storage, custom metric, and alarm costs before enabling collection.
-- No AWS resources are created by committing these configuration files. Deployment requires a separately reviewed and approved Terraform change.
+- EC2: CPUUtilization and StatusCheckFailed.
+- ALB: RequestCount, TargetResponseTime, HTTPCode_ELB_5XX_Count, HTTPCode_Target_5XX_Count, HealthyHostCount and UnHealthyHostCount.
+- RDS: CPUUtilization, FreeableMemory, FreeStorageSpace and DatabaseConnections.
+
+## Alarm and dashboard design
+
+Initial thresholds and dashboard layout are documented in:
+- alarms/README.md
+- dashboards/README.md
+
+They are design specifications, not provisioned resources. Review alarm/dashboard charges and tune thresholds after observing normal lab traffic before implementing them in Terraform.
+
+## Application container logs — intentionally deferred
+
+Do not enable Docker container log collection until the rebuilt hosts are available. First inspect Docker's logging driver, rotation, and actual log paths; inspect representative output for secrets and personal data; and decide whether redaction is required. Never collect .env files, environment variables, private keys, or arbitrary configuration directories.
+
+## Validation after approved deployment
+
+1. Confirm the CloudWatch Agent service is active on both application instances and the data instance.
+2. Check agent logs for configuration or permission errors.
+3. Confirm DevSync/Host metrics arrive with the expected InstanceId dimension.
+4. Confirm the three host log groups receive streams and enforce 14-day retention.
+5. Generate a controlled CPU/memory/disk event and verify the metric.
+6. Review CloudWatch ingestion, storage, custom metric, and alarm costs.
+
+No AWS resources are created by committing these files. Terraform deployment requires a separately reviewed and approved plan.
