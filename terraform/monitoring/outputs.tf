@@ -14,3 +14,15 @@ output "alarm_names" {
     ]
   )
 }
+
+output "incident_agent_name" {
+  value = aws_lambda_function.incident_agent.function_name
+}
+
+output "incident_topic_arn" {
+  value = aws_sns_topic.incidents.arn
+}
+
+output "alarm_event_rule_name" {
+  value = aws_cloudwatch_event_rule.alarm_to_agent.name
+}
