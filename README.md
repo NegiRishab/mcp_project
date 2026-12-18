@@ -70,6 +70,6 @@ mcp_project/
 
 The initial infrastructure lab was provisioned and inspected, but infrastructure work is intentionally paused while the software workflow is built. The MongoDB/Redis EC2 bootstrap was found without the Docker CLI; troubleshooting is deferred until the lab is recreated.
 
-The current development focus is CloudWatch monitoring, Python/Boto3 diagnostics, and direct Amazon Bedrock integration. No MCP server or MCP client is part of the project architecture.
+The current development focus is CloudWatch monitoring, Python/Boto3 diagnostics, and direct Amazon Bedrock integration.
 
-See [docs/bedrock-agent-foundation.md](docs/bedrock-agent-foundation.md) for the replacement design and implementation sequence.
+See [docs/bedrock-agent-foundation.md](docs/bedrock-agent-foundation.md) for the architecture and implementation sequence.
