@@ -4,14 +4,16 @@
 
 Build a read-only Model Context Protocol (MCP) server that gives an AI investigation workflow safe, structured access to DevSync's operational evidence in AWS. The server is a diagnostic interface, not an autonomous infrastructure operator.
 
-## Separation of responsibilities
+## MCP roles and separation of responsibilities
 
-1. **Telemetry layer** — CloudWatch Agent and AWS integrations collect host, container, application, ALB, and database signals.
-2. **MCP server** — exposes narrowly scoped, read-only tools that query AWS APIs and return structured evidence.
-3. **AI investigation layer** — later uses Amazon Bedrock to decide which diagnostic tools to call, correlate their results, and draft an incident report.
-4. **Human operator** — reviews findings and decides what action to take. Any future remediation must be separately designed with explicit approval and least privilege.
+- **MCP host** — the AI application/orchestrator we will build. It owns the investigation flow and user interaction.
+- **MCP client** — a component inside that host. It connects to MCP servers, discovers their tools, and invokes them using the MCP protocol.
+- **MCP server** — exposes narrowly scoped tools and returns structured evidence. Our first server queries AWS APIs.
+- **Model provider** — Amazon Bedrock supplies the language model. Bedrock is not automatically an MCP client; our host will translate model tool-use requests into MCP client calls and pass the results back to the model.
+- **Telemetry layer** — CloudWatch Agent and AWS integrations collect host, container, application, ALB, and database signals.
+- **Human operator** — reviews findings and decides what action to take. Any future remediation must be separately designed with explicit approval and least privilege.
 
-MCP standardizes how the AI client discovers and invokes tools. It does not itself collect telemetry, provide an LLM, or automatically remediate incidents.
+MCP standardizes how the host discovers and invokes tools. It does not itself collect telemetry, provide an LLM, or automatically remediate incidents.
 
 ## Initial architecture
 
