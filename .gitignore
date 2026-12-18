@@ -38,3 +38,8 @@ venv/
 .DS_Store
 .idea/
 .vscode/
+
+# Generated incident evidence (may contain private infrastructure metadata)
+incident-report*.json
+*.report.json
+incident-reports/
