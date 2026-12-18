@@ -48,6 +48,10 @@ The first live run requires AWS read permissions for EC2, CloudWatch, ELBv2 and 
 
 Resources are discovered using the configured Name-tag prefix. Diagnostics do not start, stop, reboot, terminate, reconfigure, or modify AWS resources. Tool names are allowlisted, inputs are validated, and the tool-call loop is bounded.
 
+## Event-driven investigation
+
+Terraform also deploys a Lambda handler for the automated path. When a DevSync CloudWatch alarm enters ALARM, EventBridge invokes the handler; it runs the same read-only diagnostic tools, calls Bedrock, and publishes the structured report to the project's SNS topic. Set notification_email in terraform/terraform.tfvars to create an email subscription, then confirm the SNS subscription email after deployment. The Lambda path is informational only and has no remediation permissions.
+
 ## Limits and known gaps
 
 - The first version does not query application logs. Container logs must be reviewed for secrets and configured with redaction and retention before AI analysis.
