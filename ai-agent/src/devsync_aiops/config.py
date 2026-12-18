@@ -9,7 +9,7 @@ class Settings:
     region: str = "ap-southeast-2"
     profile: str | None = "stack-of-dreams"
     resource_name_prefix: str = "devsync-aiops-lab"
-    bedrock_model_id: str = "amazon.nova-lite-v1:0"
+    bedrock_model_id: str = "apac.amazon.nova-lite-v1:0"
     max_tool_rounds: int = 5
 
     @classmethod
@@ -25,6 +25,6 @@ class Settings:
             region=os.getenv("AWS_REGION", "ap-southeast-2"),
             profile=profile,
             resource_name_prefix=prefix,
-            bedrock_model_id=os.getenv("BEDROCK_MODEL_ID", "amazon.nova-lite-v1:0"),
+            bedrock_model_id=os.getenv("BEDROCK_MODEL_ID", "apac.amazon.nova-lite-v1:0"),
             max_tool_rounds=rounds,
         )
