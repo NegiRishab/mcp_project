@@ -43,3 +43,6 @@ venv/
 incident-report*.json
 *.report.json
 incident-reports/
+
+# Generated Terraform Lambda deployment archive
+*.zip
