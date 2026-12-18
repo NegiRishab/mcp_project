@@ -48,6 +48,18 @@ module "compute" {
   depends_on = [module.networking]
 }
 
+module "monitoring" {
+  source = "./monitoring"
+
+  name                   = local.name
+  app_instance_ids       = module.compute.app_instance_ids
+  alb_arn_suffix         = module.compute.alb_arn_suffix
+  target_group_arn_suffix = module.compute.target_group_arn_suffix
+  db_instance_identifier = module.database.rds_identifier
+
+  depends_on = [module.compute, module.database]
+}
+
 locals {
   name = "${var.project_name}-${var.environment}"
 }
