@@ -58,9 +58,10 @@ The agent publishes custom host metrics and sends configured host logs using the
 
 ```bash
 aws sts get-caller-identity --profile stack-of-dreams
-aws bedrock list-foundation-models --region ap-southeast-2 --profile stack-of-dreams
+aws bedrock list-inference-profiles --region ap-southeast-2 --type-equals SYSTEM_DEFINED --profile stack-of-dreams
+aws bedrock get-inference-profile --inference-profile-identifier apac.amazon.nova-lite-v1:0 --region ap-southeast-2 --profile stack-of-dreams
 ```
 
-Listing the model catalog does not guarantee that invocation access is enabled. Confirm model availability/access in the Bedrock console and run a focused test invocation only after reviewing cost and permissions.
+Confirm the APAC profile is active and review its destination Regions. Cross-Region inference may route requests outside ap-southeast-2; review your data-residency requirements before use. Model invocation access must also be enabled in the account.
 
 This is a policy template. Have the AWS account owner review it before attaching it to an identity.
