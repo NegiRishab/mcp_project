@@ -28,12 +28,12 @@ This is intentionally a small test environment. We are not building an autoscali
 
 ## Main learning outcomes
 
-1. Deploy the existing DevSync images without changing application source.
-2. Understand CloudWatch metrics, logs, alarms, dashboards, and log-based detection.
-3. Build a Python MCP server exposing safe, read-only diagnostic tools.
-4. Build an AI agent using Amazon Bedrock that investigates monitoring signals, correlates evidence, and produces incident reports.
-5. Test realistic scenarios: high CPU, memory pressure, container failure, HTTP 5xx, unhealthy ALB targets, database connectivity failures, and uneven traffic distribution.
-6. Later evaluate notifications and approval-gated remediation.
+1. Understand CloudWatch metrics, logs, alarms, dashboards, and log-based detection.
+2. Build a Python MCP server exposing safe, read-only diagnostic tools.
+3. Build an AI agent using Amazon Bedrock that investigates monitoring signals, correlates evidence, and produces incident reports.
+4. Test realistic scenarios: high CPU, memory pressure, container failure, HTTP 5xx, unhealthy ALB targets, database connectivity failures, and uneven traffic distribution.
+5. Later evaluate notifications and approval-gated remediation.
+6. Recreate the AWS lab and deploy the unchanged DevSync workload when the software integration is ready.
 
 ## Repository layout
 
@@ -49,22 +49,27 @@ mcp_project/
 
 ## Delivery phases
 
-- [ ] Phase 1 — Minimal AWS infrastructure and DevSync deployment.
-- [ ] Phase 2 — CloudWatch: host/container/application metrics, logs, dashboards, and alarms.
-- [ ] Phase 3 — MCP server: diagnostic tools and tests.
+- [ ] Phase 1 — MCP foundation: local Python server, tool discovery, instance discovery, and instance status.
+- [ ] Phase 2 — Monitoring foundation: CloudWatch metrics, logs, dashboards, and alarms.
+- [ ] Phase 3 — MCP diagnostics: expose bounded, read-only CloudWatch, EC2, and ALB investigations.
 - [ ] Phase 4 — Bedrock investigation agent: evidence-based incident analysis.
-- [ ] Phase 5 — End-to-end incident simulations and report generation.
+- [ ] Phase 5 — Recreate the AWS lab, deploy DevSync, and run end-to-end incident simulations.
 - [ ] Phase 6 — Notifications and carefully approval-gated remediation experiments.
 
 ## Engineering guardrails
 
 - Do not modify DevSync application source code or rebuild its existing images.
 - Use local Terraform state in the project directory. Do not configure an S3 backend or create a Terraform state bucket for this project.
-- Keep local state files, passwords, tokens, private keys, and runtime `.env` files out of Git.
+- Keep local state files, passwords, tokens, private keys, and runtime environment files out of Git.
 - Use least-privilege IAM, private database networking, encryption, and Systems Manager.
 - Start with read-only monitoring and investigation. AI-driven infrastructure changes require explicit safeguards and approval.
-- Review every Terraform plan before applying. No infrastructure should be applied without the user's approval.
+- Review every Terraform plan before applying. No infrastructure should be applied or destroyed without the user's approval.
+- Do not hardcode transient AWS resource IDs or IP addresses in MCP tools; discover resources by stable tags/configuration.
 
 ## Current status
 
-The local-state Terraform infrastructure and split application/data Compose definitions have been added to the repository. They have not yet been validated on the user's machine or applied; no AWS resources have been created by these repository edits.
+The modular Terraform lab was provisioned and its outputs were captured on 2026-12-18. The output snapshot is documented in [docs/infrastructure-reference.md](docs/infrastructure-reference.md) for historical reference only; resource IDs and the ALB DNS name will change after recreation.
+
+The MongoDB/Redis EC2 bootstrap was found without the Docker CLI. Troubleshooting is intentionally deferred. The next work is the local, read-only MCP foundation, which can be developed and tested without running AWS infrastructure. The AWS lab will be recreated and the existing DevSync deployment validated after the MCP, monitoring, and agent integration is ready.
+
+See [docs/mcp-foundation.md](docs/mcp-foundation.md) for the initial MCP architecture, tool boundaries, and implementation sequence.
