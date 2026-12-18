@@ -102,15 +102,15 @@ locals {
   app_widgets = flatten([
     for index, instance_id in var.app_instance_ids : [
       {
-        type = "metric"
-        x = 0
-        y = 6 + index * 6
-        width = 8
+        type   = "metric"
+        x      = 0
+        y      = 6 + index * 6
+        width  = 8
         height = 6
         properties = {
-          title = "Application EC2 ${instance_id} CPU and memory"
-          view = "timeSeries"
-          region = data.aws_region.current.name
+          title  = "Application EC2 ${instance_id} CPU and memory"
+          view   = "timeSeries"
+          region = var.aws_region
           period = 300
           metrics = [
             ["AWS/EC2", "CPUUtilization", "InstanceId", instance_id],
@@ -119,15 +119,15 @@ locals {
         }
       },
       {
-        type = "metric"
-        x = 8
-        y = 6 + index * 6
-        width = 8
+        type   = "metric"
+        x      = 8
+        y      = 6 + index * 6
+        width  = 8
         height = 6
         properties = {
-          title = "Application EC2 ${instance_id} root disk"
-          view = "timeSeries"
-          region = data.aws_region.current.name
+          title  = "Application EC2 ${instance_id} root disk"
+          view   = "timeSeries"
+          region = var.aws_region
           period = 300
           metrics = [
             ["DevSync/Host", "disk_used_percent", "InstanceId", instance_id]
@@ -138,22 +138,21 @@ locals {
   ])
 }
 
-data "aws_region" "current" {}
 
 resource "aws_cloudwatch_dashboard" "operations" {
   dashboard_name = "${var.name}-operations"
   dashboard_body = jsonencode({
     widgets = concat([
       {
-        type = "metric"
-        x = 0
-        y = 0
-        width = 12
+        type   = "metric"
+        x      = 0
+        y      = 0
+        width  = 12
         height = 6
         properties = {
-          title = "ALB requests and target response time"
-          view = "timeSeries"
-          region = data.aws_region.current.name
+          title  = "ALB requests and target response time"
+          view   = "timeSeries"
+          region = var.aws_region
           period = 300
           metrics = [
             ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", var.alb_arn_suffix, { stat = "Sum" }],
@@ -162,15 +161,15 @@ resource "aws_cloudwatch_dashboard" "operations" {
         }
       },
       {
-        type = "metric"
-        x = 12
-        y = 0
-        width = 12
+        type   = "metric"
+        x      = 12
+        y      = 0
+        width  = 12
         height = 6
         properties = {
-          title = "ALB unhealthy targets and target 5xx"
-          view = "timeSeries"
-          region = data.aws_region.current.name
+          title  = "ALB unhealthy targets and target 5xx"
+          view   = "timeSeries"
+          region = var.aws_region
           period = 60
           metrics = [
             ["AWS/ApplicationELB", "UnHealthyHostCount", "LoadBalancer", var.alb_arn_suffix, "TargetGroup", var.target_group_arn_suffix],
@@ -179,15 +178,15 @@ resource "aws_cloudwatch_dashboard" "operations" {
         }
       },
       {
-        type = "metric"
-        x = 16
-        y = 6
-        width = 8
+        type   = "metric"
+        x      = 16
+        y      = 6
+        width  = 8
         height = 6
         properties = {
-          title = "RDS PostgreSQL"
-          view = "timeSeries"
-          region = data.aws_region.current.name
+          title  = "RDS PostgreSQL"
+          view   = "timeSeries"
+          region = var.aws_region
           period = 300
           metrics = [
             ["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", var.db_instance_identifier],
