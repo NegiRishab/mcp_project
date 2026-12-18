@@ -1,49 +1,28 @@
 # Terraform infrastructure
 
-This is one Terraform root with **local state only**. Run commands from the repository root with `terraform -chdir=terraform`. There is no S3 backend, remote state, DynamoDB lock table, or bootstrap bucket.
+The root module composes four focused child modules:
 
-## Resources in this root
+- networking: VPC, public/private subnets, internet gateway, NAT gateway and route tables.
+- security: ALB/application/data/RDS security groups, EC2 IAM role and instance profile.
+- database: MongoDB/Redis EC2 host, encrypted MongoDB EBS volume and private PostgreSQL RDS.
+- compute: internet-facing ALB, target group/listener and two private DevSync application EC2 instances.
 
-- One VPC across two Availability Zones.
-- Two public subnets and two private subnets.
-- Internet Gateway and one NAT Gateway.
-- Internet-facing Application Load Balancer.
-- Two private application EC2 instances, each running the existing frontend, backend, and chat images.
-- One private EC2 instance running MongoDB and Redis, with a dedicated encrypted EBS data volume for MongoDB.
-- One private, single-AZ Amazon RDS PostgreSQL instance.
-- Security groups, EC2 IAM role, Systems Manager access, and CloudWatch Agent IAM permissions.
+The user-data templates remain in ../user_data and are consumed by the compute and database modules. Existing Docker images and Compose definitions are unchanged.
 
-The two-AZ/four-subnet layout is needed for the ALB and RDS subnet group. This is a compact monitoring lab, not an autoscaling or highly available database design.
+## State and secrets
 
-## Important deployment behavior
-
-- User data installs Docker/Compose and starts the existing images from Docker Hub.
-- The first application host runs the one-shot PostgreSQL migration before starting the application containers.
-- Both application hosts use the same MongoDB and Redis host so load-balanced requests share application data and Pub/Sub.
-- MongoDB data is stored on a separately attached EBS volume.
-- EC2 instances are private and administered through Systems Manager; there is no inbound SSH rule.
-- CloudWatch Agent permissions are attached now. Agent installation/configuration and dashboards are Phase 2 work.
-
-## Local state and secrets
-
-- Terraform state is stored locally in `terraform/terraform.tfstate`.
-- Terraform-generated database, MongoDB, Redis, and JWT credentials are stored in that state and in EC2 user data. Treat the state as sensitive.
-- The root `.gitignore` excludes state, plans, local provider data, and runtime environment files.
-- Never commit `terraform.tfstate`, `terraform.tfstate.backup`, `terraform.tfvars`, or runtime `.env` files.
-- Back up local state securely before destructive changes.
+This root uses local Terraform state. Generated credentials are stored in state and user-data, so treat state and plans as sensitive. Never commit tfstate, tfvars, plans, or runtime environment files. Back up state securely before destructive changes.
 
 ## Validate and plan
 
-From the repository root:
+Run from the repository root:
 
 ```bash
-git pull origin main
 cp terraform/terraform.tfvars.example terraform/terraform.tfvars
-aws sts get-caller-identity --profile stack-of-dreams
 AWS_PROFILE=stack-of-dreams terraform -chdir=terraform init
-AWS_PROFILE=stack-of-dreams terraform -chdir=terraform fmt -check
+AWS_PROFILE=stack-of-dreams terraform -chdir=terraform fmt -recursive
 AWS_PROFILE=stack-of-dreams terraform -chdir=terraform validate
 AWS_PROFILE=stack-of-dreams terraform -chdir=terraform plan
 ```
 
-Before planning, set `allowed_http_cidrs` in the untracked `terraform.tfvars` to the intended client CIDR. Review the account, region, cost-bearing resources, and full plan. Do not apply until the plan has been checked and explicitly approved.
+Restrict allowed_http_cidrs to a trusted public IP /32. Review account, region, resource changes and costs before applying. Do not apply until the plan has been reviewed.

@@ -1,9 +1,5 @@
-# Compute
+# Compute module
 
-The single Terraform root creates two private application EC2 instances and one private data EC2 instance.
+Owns the internet-facing ALB, HTTP listener, target group, and two private application EC2 instances.
 
-Each application EC2 runs the existing frontend, backend, and chat images with Docker Compose. Both instances point to the shared MongoDB/Redis host and the same RDS PostgreSQL database. The ALB target group distributes requests across the two application instances.
-
-The data EC2 runs MongoDB and Redis. MongoDB's `/data/db` path is backed by a separately attached encrypted EBS volume. No application source code is changed and no images are rebuilt.
-
-Instances use Amazon Linux 2023, Systems Manager, and user-data bootstrapping. Inspect cloud-init logs and Docker Compose logs through SSM if a target does not become healthy.
+Each application host starts the existing frontend, backend, and chat Docker images from the repository Compose file. The first host runs the one-shot PostgreSQL migration. The module receives database endpoints and sensitive credentials from the database module. Application images and application source are not modified.

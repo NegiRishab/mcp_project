@@ -1,0 +1,11 @@
+variable "name" { type = string }
+variable "private_subnet_ids" { type = list(string) }
+variable "availability_zones" { type = list(string) }
+variable "data_security_group" { type = string }
+variable "rds_security_group" { type = string }
+variable "instance_profile" { type = string }
+variable "mongo_instance_type" { type = string }
+variable "mongo_volume_size" { type = number }
+variable "db_instance_class" { type = string }
+variable "db_name" { type = string }
+variable "db_username" { type = string }
