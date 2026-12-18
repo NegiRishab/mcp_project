@@ -2,25 +2,20 @@
 
 > **Historical reference only — captured 2026-12-18 before the planned teardown.**
 >
-> These values describe one deployment of the MCP lab infrastructure. Terraform destroy/recreate operations will change instance IDs, subnet IDs, VPC ID, and likely the ALB DNS name. Never hardcode these values in the MCP server, monitoring configuration, or application code. Retrieve fresh values from Terraform outputs after the next apply.
+> The exact Terraform outputs (resource IDs, private IP, ALB DNS name, and RDS endpoint) are retained in the user's local-only notes, not in this public repository. These values change after destroy/recreate and must never be hardcoded into MCP tools or application code.
 
-## Deployment outputs
+## Captured deployment shape
 
-| Output | Captured value |
+| Output | Captured information |
 |---|---|
-| ALB DNS name | devsync-mcp-lab-alb-445778778.ap-southeast-2.elb.amazonaws.com |
-| App instance 1 | i-048b0c716496e814e |
-| App instance 2 | i-023b960f7a41ca616 |
-| MongoDB/Redis instance | i-02613b7e3bbb08e42 |
-| MongoDB/Redis private IP | 10.50.11.245 |
-| Private subnet 1 | subnet-069675e97442bdc6e |
-| Private subnet 2 | subnet-0de89ed69b527b9cd |
-| Public subnet 1 | subnet-096fd7b540b05acfa |
-| Public subnet 2 | subnet-03c09ab751d51e3ef |
-| RDS PostgreSQL endpoint | devsync-mcp-lab-postgres.cr64a4eus814.ap-southeast-2.rds.amazonaws.com |
-| RDS PostgreSQL port | 5432 |
-| VPC | vpc-05ca56bc1892a032c |
 | AWS Region | ap-southeast-2 |
+| VPC | One VPC; exact ID kept locally |
+| Public subnets | Two; exact IDs kept locally |
+| Private subnets | Two; exact IDs kept locally |
+| Application EC2 instances | Two; exact instance IDs kept locally |
+| MongoDB/Redis EC2 instance | One; exact instance ID and private IP kept locally |
+| Application Load Balancer | Internet-facing; exact DNS name kept locally |
+| RDS PostgreSQL | Private endpoint on port 5432; exact endpoint kept locally |
 
 ## Intended topology
 
@@ -34,5 +29,6 @@
 ## Operational notes
 
 - The captured MongoDB/Redis instance did not have the Docker CLI available during the first inspection. The bootstrap issue was intentionally deferred so MCP and monitoring development could proceed first.
-- This snapshot does not include credentials, passwords, tokens, or runtime environment files. Never add those to this file.
-- Before redeployment, run Terraform plan and review it. After apply, refresh this document only if a new snapshot is useful; keep secrets out of Git.
+- This public document intentionally excludes AWS resource IDs, IP addresses, DNS endpoints, credentials, passwords, tokens, and runtime environment files.
+- Keep exact deployment outputs in a local-only file. Before redeployment, run Terraform plan and review it. After apply, refresh the local snapshot if useful.
+- Never use historical IDs or IP addresses as MCP configuration. Discover current resources by stable tags and configuration.
