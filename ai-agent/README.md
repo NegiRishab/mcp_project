@@ -44,13 +44,14 @@ The first live run requires AWS read permissions for EC2, CloudWatch, ELBv2 and 
 - list_active_alarms
 - get_load_balancer_target_health
 - get_rds_health
+- get_rds_metrics (1–6 hour window)
 
 Resources are discovered using the configured Name-tag prefix. Diagnostics do not start, stop, reboot, terminate, reconfigure, or modify AWS resources. Tool names are allowlisted, inputs are validated, and the tool-call loop is bounded.
 
 ## Limits and known gaps
 
 - The first version does not query application logs. Container logs must be reviewed for secrets and configured with redaction and retention before AI analysis.
-- EC2 CPU/network metrics and AWS status checks are queried. Memory and disk metrics are collected by the CloudWatch Agent but are not yet exposed as agent tools.
+- EC2 CPU/network metrics and AWS status checks are queried. Memory and root-disk utilization are retrieved from the DevSync/Host custom namespace when the CloudWatch Agent has published them.
 - Bedrock output is requested as JSON; malformed model output is returned as an unstructured fallback.
 - Unit tests use fake clients and do not call AWS or Bedrock.
 
