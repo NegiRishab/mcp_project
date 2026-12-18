@@ -26,7 +26,7 @@ pytest
 export AWS_PROFILE=stack-of-dreams
 export AWS_REGION=ap-southeast-2
 export RESOURCE_NAME_PREFIX=devsync-aiops-lab
-export BEDROCK_MODEL_ID=amazon.nova-lite-v1:0
+export BEDROCK_MODEL_ID=apac.amazon.nova-lite-v1:0
 
 devsync-aiops "Investigate current alarms and identify unhealthy DevSync components"
 devsync-aiops "Investigate high CPU on the application tier" --output incident-report.json
