@@ -51,16 +51,7 @@ resource "aws_instance" "app" {
   vpc_security_group_ids = [var.app_security_group]
   iam_instance_profile   = var.instance_profile
 
-  user_data = templatefile("${path.module}/../user_data/app.sh.tftpl", {
-    compose_url    = "https://raw.githubusercontent.com/NegiRishab/mcp_project/main/deployment/docker-compose.yml"
-    rds_ca_url     = "https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem"
-    db_url         = "postgresql://${var.db_username}:${var.db_password}@${var.db_endpoint}:5432/${var.db_name}?sslmode=require"
-    mongo_uri      = "mongodb://${var.mongo_username}:${var.mongo_password}@${var.mongo_private_ip}:27017/devsync_chat?authSource=admin"
-    redis_url      = "redis://:${var.redis_password}@${var.mongo_private_ip}:6379"
-    jwt_secret     = var.jwt_secret
-    frontend_url   = "http://${aws_lb.app.dns_name}"
-    run_migrations = count.index == 0
-  })
+  user_data = templatefile("${path.module}/../user_data/app.sh.tftpl", {})
 
   metadata_options {
     http_tokens = "required"
