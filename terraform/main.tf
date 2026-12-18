@@ -44,15 +44,6 @@ module "compute" {
   app_security_group = module.security.app_security_group_id
   instance_profile   = module.security.instance_profile_name
   app_instance_type  = var.app_instance_type
-  db_name            = var.db_name
-  db_username        = var.db_username
-  db_endpoint        = module.database.rds_endpoint
-  db_password        = module.database.postgres_password
-  mongo_private_ip   = module.database.mongo_private_ip
-  mongo_username     = module.database.mongo_username
-  mongo_password     = module.database.mongo_password
-  redis_password     = module.database.redis_password
-  jwt_secret         = module.database.jwt_secret
 
   depends_on = [module.networking]
 }
