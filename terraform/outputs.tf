@@ -34,3 +34,11 @@ output "rds_endpoint" {
 output "rds_port" {
   value = module.database.rds_port
 }
+
+output "cloudwatch_dashboard_name" {
+  value = module.monitoring.dashboard_name
+}
+
+output "cloudwatch_alarm_names" {
+  value = module.monitoring.alarm_names
+}
