@@ -337,6 +337,8 @@ resource "aws_cloudwatch_event_target" "incident_agent" {
   rule      = aws_cloudwatch_event_rule.alarm_to_agent.name
   target_id = "devsync-bedrock-investigator"
   arn       = aws_lambda_function.incident_agent.arn
+
+  depends_on = [aws_lambda_permission.allow_eventbridge]
 }
 
 resource "aws_lambda_permission" "allow_eventbridge" {
