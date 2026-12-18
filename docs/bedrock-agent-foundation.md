@@ -1,62 +1,42 @@
 # Bedrock investigation foundation
 
-## Goal
+## Goal and architecture
 
-Build a read-only AI-assisted incident investigation workflow for the DevSync AWS lab. Python/Boto3 retrieves operational evidence from AWS; Amazon Bedrock analyzes the evidence and produces a structured incident report. There is no MCP server or MCP client in this design.
+Build a read-only AI-assisted incident investigation workflow for the DevSync AWS lab. CloudWatch collects operational signals. Python/Boto3 retrieves bounded evidence. Amazon Bedrock Converse API uses tool calling to request approved diagnostics and generates a structured report.
 
-## Architecture and responsibilities
+Bedrock does not receive AWS credentials. The local Python process owns the AWS session, validates tool names and arguments, calls Boto3, and returns only the required evidence to the model.
 
-- **Telemetry** — CloudWatch Agent and AWS integrations collect host, container, application, ALB, and database signals.
-- **Detection** — CloudWatch alarms and log-based metrics identify conditions that need investigation.
-- **Diagnostic layer** — Python functions using Boto3 retrieve bounded, read-only evidence from EC2, CloudWatch, CloudWatch Logs, and ELBv2.
-- **AI investigation** — an application invokes an Amazon Bedrock model and provides a controlled set of diagnostic tools. The application executes approved read-only tool requests and returns their results to the model.
-- **Incident report** — the workflow summarizes observed facts, likely causes, confidence, impact, and recommended next checks.
-- **Human operator** — reviews findings and decides what action to take. Any future remediation must be separately designed with explicit approval and least privilege.
+## Implemented components
 
-Bedrock does not directly gain AWS access merely because it is the model provider. The Python application owns AWS credentials, authorizes tool execution, validates inputs, calls Boto3, and sends only the necessary evidence to the model.
+- CloudWatch Agent configuration for Linux CPU, memory, disk, disk I/O, TCP states, swap, and selected host logs.
+- Python diagnostics for EC2 inventory/status/metrics, active CloudWatch alarms, ALB target health, and RDS status.
+- Bedrock Converse agent with a strict read-only tool allowlist and bounded tool rounds.
+- CLI to run an investigation and optionally save a JSON report.
+- Unit tests using fake clients; tests do not require live AWS or Bedrock.
 
-## Initial development approach
+## Local development
 
-Develop and test locally before recreating the AWS lab. Use the existing AWS CLI profile only when live AWS calls are intentionally tested; unit tests should use mocked AWS responses and must not require provisioned infrastructure.
+See ../ai-agent/README.md for installation and CLI usage. Unit tests do not require AWS credentials.
 
-- Language: Python 3.11+.
-- AWS SDK: boto3.
-- Model platform: Amazon Bedrock Runtime / Converse API, with tool use where supported by the selected model.
-- Initial region: ap-southeast-2.
-- Local credentials: AWS profile stack-of-dreams; never put access keys in source files or committed environment files.
-- Permissions: read-only AWS API access for specific diagnostic operations.
+## Operational boundaries
 
-## Initial diagnostic capabilities
+- Discover resources using the configured resource-name prefix; do not hardcode instance IDs, endpoints, or IP addresses.
+- EC2 metric windows are limited to 1–6 hours. Tool counts and output sizes are bounded.
+- The first version does not query raw application logs or perform remediation.
+- The CloudWatch Agent configuration targets Amazon Linux 2023 and collects host logs only. Container log paths and redaction must be validated after redeployment.
+- Read-only investigation only: no start/stop/reboot/terminate, security-group edits, database writes, Terraform apply/destroy, or other mutation tools.
+- Treat model tool requests as untrusted input. Tool names are allowlisted and every argument is validated in application code.
+- Keep credentials in a local profile or instance role. Never commit credentials, Terraform state, private keys, or runtime environment files.
 
-| Capability | Purpose | AWS API family |
-|---|---|---|
-| list_lab_instances | Discover lab EC2 instances using stable tags | EC2 DescribeInstances |
-| get_instance_status | Retrieve instance state and EC2 status checks | EC2 DescribeInstances, DescribeInstanceStatus |
-| get_ec2_metrics | Retrieve a bounded time window of CPU/network metrics | CloudWatch GetMetricData |
-| list_active_alarms | Return current alarm state and state reason | CloudWatch DescribeAlarms |
-| get_alb_target_health | Report target health and reason codes | ELBv2 DescribeTargetHealth |
-| query_application_logs | Query a named log group for a bounded time range | CloudWatch Logs APIs |
+## Deployment sequence requiring operator action
 
-## Safety and reliability rules
-
-- Read-only by design: no start/stop/reboot/terminate, security-group edits, Terraform apply/destroy, or database writes.
-- Validate tool inputs and enforce maximum time ranges, result counts, and log-query limits.
-- Use explicit region configuration and handle AWS throttling, missing resources, and access-denied errors cleanly.
-- Return concise structured evidence with timestamps, units, resource identifiers, and source API context.
-- Do not return secrets, user data, environment variables, credentials, or full configuration blobs.
-- Treat model-generated tool requests as untrusted input. Allowlist tool names, validate every argument, and enforce authorization in application code.
-- Require human approval for any future mutating action.
-
-## Delivery sequence
-
-- [ ] Define CloudWatch telemetry requirements and incident scenarios.
-- [ ] Implement Python/Boto3 diagnostics with unit tests and mocked AWS responses.
-- [ ] Verify read-only AWS permissions and resource discovery when the lab is available.
-- [ ] Integrate the diagnostic functions with Bedrock Converse tool use.
-- [ ] Add structured incident reports and evidence citations/links.
-- [ ] Simulate incidents and evaluate accuracy, latency, and cost.
-- [ ] Revisit infrastructure deployment only after the software workflow is ready.
+1. Review the Terraform plan and expected costs of NAT Gateway, EC2, RDS, ALB, EBS, CloudWatch, and Bedrock.
+2. Explicitly approve infrastructure creation before applying Terraform.
+3. Confirm CloudWatch Agent installation and metric/log streams on every instance.
+4. Enable the selected Bedrock model in ap-southeast-2 and attach the narrowly scoped policy in ../docs/iam-permissions.md.
+5. Run a read-only investigation, validate evidence, then simulate controlled incidents.
+6. Add notifications and any remediation only as separate phases with human approval.
 
 ## Definition of done
 
-A developer can run the local Python application, invoke bounded diagnostic functions, submit their structured results to an Amazon Bedrock model, and receive a useful incident analysis without requiring MCP or provisioning AWS infrastructure for the unit test suite.
+The software can discover lab resources, retrieve bounded AWS evidence, use Bedrock tool calling to request diagnostics, and return a structured incident report. End-to-end validation requires a live lab, AWS permissions, and enabled Bedrock model access. This repository change does not provision or modify live resources.
