@@ -57,6 +57,8 @@ module "monitoring" {
   alb_arn_suffix          = module.compute.alb_arn_suffix
   target_group_arn_suffix = module.compute.target_group_arn_suffix
   db_instance_identifier  = module.database.rds_identifier
+  notification_email      = var.notification_email
+  bedrock_model_id        = var.bedrock_model_id
 
   depends_on = [module.compute, module.database]
 }
