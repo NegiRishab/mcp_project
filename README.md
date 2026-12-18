@@ -23,6 +23,7 @@ The existing Docker Compose deployment runs the application containers and a one
 - CloudWatch Agent for host metrics and selected Linux host logs.
 - Python/Boto3 diagnostic engine with bounded, read-only AWS evidence collection.
 - Amazon Bedrock Converse API with tool use for evidence-led investigation and structured incident reports.
+- EventBridge-triggered Lambda investigations on CloudWatch ALARM transitions, with SNS incident notifications.
 
 ## Repository layout
 
@@ -44,7 +45,8 @@ mcp_project/
 | 3 | Bedrock Converse tool-use investigation agent | <badge>Implemented; live model test pending</badge> |
 | 4 | Structured incident report and JSON output | <badge>Implemented</badge> |
 | 5 | Recreate lab, deploy DevSync, validate telemetry and simulate incidents | <badge>Awaiting approval</badge> |
-| 6 | Notifications and human-approved remediation | <badge>Future phase</badge> |
+| 6 | EventBridge → Lambda → Bedrock → SNS incident notification | <badge>Code prepared; deploy pending</badge> |
+| 7 | Human-approved remediation workflow | <badge>Future phase</badge> |
 
 ## Local quick start
 
