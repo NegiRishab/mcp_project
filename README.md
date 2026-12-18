@@ -15,61 +15,67 @@ The existing Docker Compose deployment runs the application containers and a one
 
 ## Target AWS architecture
 
-- One VPC across two Availability Zones.
-- Public subnets for the internet-facing Application Load Balancer and NAT Gateway.
-- Private subnets for application and database workloads.
-- Two EC2 application instances behind an Application Load Balancer.
-- One separate EC2 instance for MongoDB and Redis, with persistent EBS storage for MongoDB.
-- Amazon RDS for PostgreSQL in private subnets.
-- Systems Manager for instance administration; no public SSH requirement.
-- Amazon CloudWatch for infrastructure, container, and application telemetry.
-- A Python diagnostic service using Boto3 to retrieve bounded, read-only AWS evidence.
-- An Amazon Bedrock-powered investigation workflow that analyzes that evidence and produces incident reports.
-
-This is intentionally a small test environment. The infrastructure exists to provide a realistic workload for monitoring and AI incident-analysis experiments.
-
-## Main learning outcomes
-
-1. Understand CloudWatch metrics, logs, alarms, dashboards, and log-based detection.
-2. Build reliable Python/Boto3 diagnostic functions for EC2, CloudWatch, ALB, and application logs.
-3. Build an AI investigation agent using Amazon Bedrock tool use and structured evidence.
-4. Test realistic scenarios: high CPU, memory pressure, container failure, HTTP 5xx, unhealthy ALB targets, database connectivity failures, and uneven traffic distribution.
-5. Generate evidence-based incident reports and later add notifications and approval-gated remediation.
-6. Recreate the AWS lab and deploy the unchanged DevSync workload when the software integration is ready.
+- One VPC across two Availability Zones, with public and private subnets.
+- Internet-facing ALB; two private application EC2 instances.
+- Separate private EC2 instance for MongoDB and Redis, with persistent EBS storage for MongoDB.
+- Private Amazon RDS PostgreSQL.
+- Systems Manager for administration; no public SSH requirement.
+- CloudWatch Agent for host metrics and selected Linux host logs.
+- Python/Boto3 diagnostic engine with bounded, read-only AWS evidence collection.
+- Amazon Bedrock Converse API with tool use for evidence-led investigation and structured incident reports.
 
 ## Repository layout
 
 ```text
 mcp_project/
-├── terraform/       # Terraform infrastructure
+├── terraform/       # AWS infrastructure and CloudWatch Agent bootstrap
 ├── deployment/      # Existing Docker Compose and runtime configuration template
-├── monitoring/      # CloudWatch Agent, logs, alarms, dashboards
+├── monitoring/      # CloudWatch Agent, alarms, dashboards and log design
 ├── ai-agent/        # Python diagnostics and Bedrock investigation workflow
-└── docs/            # Architecture and operational scenarios
+└── docs/            # Architecture, IAM and incident scenarios
 ```
 
-## Delivery phases
+## Delivery status
 
-- [ ] Phase 1 — Monitoring foundation: define telemetry, CloudWatch metrics, logs, dashboards, and alarms.
-- [ ] Phase 2 — Python diagnostics: implement safe, bounded Boto3 functions for EC2, CloudWatch, ALB, and logs.
-- [ ] Phase 3 — Bedrock investigation agent: connect model tool use to the diagnostic functions and produce evidence-based analysis.
-- [ ] Phase 4 — Incident reporting: standardize severity, evidence, probable cause, confidence, and recommended next checks.
-- [ ] Phase 5 — Recreate the AWS lab, deploy DevSync, and run end-to-end incident simulations.
-- [ ] Phase 6 — Notifications and carefully approval-gated remediation experiments.
+| Phase | Deliverable | Status |
+|---|---|---|
+| 1 | CloudWatch Agent configuration and EC2 bootstrap integration | <badge>Code prepared; deploy pending</badge> |
+| 2 | Python/Boto3 read-only diagnostics and tests | <badge>Implemented; local test pending</badge> |
+| 3 | Bedrock Converse tool-use investigation agent | <badge>Implemented; live model test pending</badge> |
+| 4 | Structured incident report and JSON output | <badge>Implemented</badge> |
+| 5 | Recreate lab, deploy DevSync, validate telemetry and simulate incidents | <badge>Awaiting approval</badge> |
+| 6 | Notifications and human-approved remediation | <badge>Future phase</badge> |
+
+## Local quick start
+
+Use Python 3.11+ and uv:
+
+```bash
+cd ai-agent
+uv sync --extra dev
+uv run pytest
+uv run devsync-aiops "Investigate current alarms and unhealthy DevSync components"
+```
+
+The tests use fake AWS clients and do not require a live AWS account. The CLI's live investigation requires the IAM permissions in [docs/iam-permissions.md](docs/iam-permissions.md), an enabled Bedrock model in ap-southeast-2, and a running lab.
+
+See:
+- [Bedrock architecture and implementation](docs/bedrock-agent-foundation.md)
+- [IAM permissions](docs/iam-permissions.md)
+- [Incident scenarios](docs/incident-scenarios.md)
+- [Monitoring configuration](monitoring/README.md)
 
 ## Engineering guardrails
 
 - Do not modify DevSync application source code or rebuild its existing images.
-- Keep local Terraform state, passwords, tokens, private keys, and runtime environment files out of Git.
+- Keep Terraform state, passwords, tokens, private keys, and runtime environment files out of Git.
 - Use least-privilege IAM, private database networking, encryption, and Systems Manager.
-- Start with read-only monitoring and investigation. AI-driven infrastructure changes require explicit safeguards and human approval.
-- Review every Terraform plan before applying. No infrastructure should be applied or destroyed without the user's approval.
+- The AI agent is read-only. No infrastructure mutation tools are exposed to Bedrock.
+- Review every Terraform plan and AWS cost estimate. Do not apply or destroy infrastructure without explicit approval.
 - Discover AWS resources through stable tags and configuration rather than hardcoding transient IDs or IP addresses.
 
 ## Current status
 
-The initial infrastructure lab was provisioned and inspected, but infrastructure work is intentionally paused while the software workflow is built. The MongoDB/Redis EC2 bootstrap was found without the Docker CLI; troubleshooting is deferred until the lab is recreated.
+The first infrastructure lab was provisioned and inspected, but AWS infrastructure work is paused while the software is prepared. A previous MongoDB/Redis host bootstrap did not have Docker available; the revised user-data installs Docker and the CloudWatch Agent. This fix still requires validation on a newly approved deployment.
 
-The current development focus is CloudWatch monitoring, Python/Boto3 diagnostics, and direct Amazon Bedrock integration.
-
-See [docs/bedrock-agent-foundation.md](docs/bedrock-agent-foundation.md) for the architecture and implementation sequence.
+The project no longer contains an MCP server or client. The implementation uses direct Python/Boto3 integration with Amazon Bedrock.
