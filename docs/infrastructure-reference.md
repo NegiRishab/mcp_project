@@ -2,7 +2,7 @@
 
 > **Historical reference only — captured 2026-12-18 before the planned teardown.**
 >
-> The exact Terraform outputs (resource IDs, private IP, ALB DNS name, and RDS endpoint) are retained in the user's local-only notes, not in this public repository. These values change after destroy/recreate and must never be hardcoded into MCP tools or application code.
+> Exact Terraform outputs (resource IDs, private IP, ALB DNS name, and RDS endpoint) are retained in the user's local-only notes, not in this public repository. These values change after destroy/recreate and must never be hardcoded into diagnostic or application code.
 
 ## Captured deployment shape
 
@@ -28,7 +28,7 @@
 
 ## Operational notes
 
-- The captured MongoDB/Redis instance did not have the Docker CLI available during the first inspection. The bootstrap issue was intentionally deferred so MCP and monitoring development could proceed first.
+- The captured MongoDB/Redis instance did not have the Docker CLI available during the first inspection. The bootstrap issue was intentionally deferred so software development could proceed first.
 - This public document intentionally excludes AWS resource IDs, IP addresses, DNS endpoints, credentials, passwords, tokens, and runtime environment files.
 - Keep exact deployment outputs in a local-only file. Before redeployment, run Terraform plan and review it. After apply, refresh the local snapshot if useful.
-- Never use historical IDs or IP addresses as MCP configuration. Discover current resources by stable tags and configuration.
+- Discover current resources by stable tags and configuration rather than using historical IDs or IP addresses.
