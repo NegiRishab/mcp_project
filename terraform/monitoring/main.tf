@@ -225,9 +225,9 @@ resource "aws_iam_role" "incident_agent" {
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect = "Allow"
+      Effect    = "Allow"
       Principal = { Service = "lambda.amazonaws.com" }
-      Action = "sts:AssumeRole"
+      Action    = "sts:AssumeRole"
     }]
   })
 }
@@ -245,7 +245,7 @@ resource "aws_iam_role_policy" "incident_agent_access" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid = "ReadOnlyDevSyncDiagnostics"
+        Sid    = "ReadOnlyDevSyncDiagnostics"
         Effect = "Allow"
         Action = [
           "ec2:DescribeInstances",
@@ -261,7 +261,7 @@ resource "aws_iam_role_policy" "incident_agent_access" {
         Resource = "*"
       },
       {
-        Sid = "InvokeBedrockAPACProfile"
+        Sid    = "InvokeBedrockAPACProfile"
         Effect = "Allow"
         Action = ["bedrock:InvokeModel"]
         Resource = concat(
@@ -277,9 +277,9 @@ resource "aws_iam_role_policy" "incident_agent_access" {
         )
       },
       {
-        Sid = "PublishIncidentReport"
-        Effect = "Allow"
-        Action = ["sns:Publish"]
+        Sid      = "PublishIncidentReport"
+        Effect   = "Allow"
+        Action   = ["sns:Publish"]
         Resource = aws_sns_topic.incidents.arn
       }
     ]
@@ -292,23 +292,23 @@ resource "aws_cloudwatch_log_group" "incident_agent" {
 }
 
 resource "aws_lambda_function" "incident_agent" {
-  function_name = "${var.name}-incident-agent"
-  description   = "Investigate DevSync CloudWatch alarm transitions using Bedrock and read-only AWS tools."
-  role          = aws_iam_role.incident_agent.arn
-  runtime       = "python3.12"
-  handler       = "devsync_aiops.lambda_handler.handler"
-  filename      = data.archive_file.incident_agent.output_path
-  source_code_hash = data.archive_file.incident_agent.output_base64sha256
-  timeout       = 180
-  memory_size   = 512
+  function_name                  = "${var.name}-incident-agent"
+  description                    = "Investigate DevSync CloudWatch alarm transitions using Bedrock and read-only AWS tools."
+  role                           = aws_iam_role.incident_agent.arn
+  runtime                        = "python3.12"
+  handler                        = "devsync_aiops.lambda_handler.handler"
+  filename                       = data.archive_file.incident_agent.output_path
+  source_code_hash               = data.archive_file.incident_agent.output_base64sha256
+  timeout                        = 180
+  memory_size                    = 512
   reserved_concurrent_executions = 1
 
   environment {
     variables = {
-      RESOURCE_NAME_PREFIX       = var.name
-      BEDROCK_MODEL_ID           = var.bedrock_model_id
-      BEDROCK_MAX_TOOL_ROUNDS    = "5"
-      SNS_TOPIC_ARN              = aws_sns_topic.incidents.arn
+      RESOURCE_NAME_PREFIX    = var.name
+      BEDROCK_MODEL_ID        = var.bedrock_model_id
+      BEDROCK_MAX_TOOL_ROUNDS = "5"
+      SNS_TOPIC_ARN           = aws_sns_topic.incidents.arn
     }
   }
 
@@ -327,7 +327,7 @@ resource "aws_cloudwatch_event_rule" "alarm_to_agent" {
     source        = ["aws.cloudwatch"]
     "detail-type" = ["CloudWatch Alarm State Change"]
     detail = {
-      state = { value = ["ALARM"] }
+      state     = { value = ["ALARM"] }
       alarmName = [{ prefix = var.name }]
     }
   })
