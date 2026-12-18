@@ -1,16 +1,59 @@
-# AI investigation agent
+# DevSync AI operations agent
 
-## Goal
+Python/Boto3 performs bounded, read-only AWS diagnostics. Amazon Bedrock Converse API uses tool calling to request those diagnostics and produces a structured incident investigation. The model never receives AWS credentials and cannot execute infrastructure mutations.
 
-Use Amazon Bedrock to analyze operational evidence retrieved by a Python application using Boto3. The application, not the model, owns AWS credentials and executes a strict allowlist of read-only diagnostic functions.
+## Requirements
 
-## Responsibilities
+- Python 3.11+
+- AWS CLI profile with read-only access to the lab diagnostics
+- Amazon Bedrock model access enabled in ap-southeast-2
+- A model supporting Converse and tool use (default: Amazon Nova Lite)
 
-- Accept an incident trigger or an operator-requested investigation.
-- Gather relevant CloudWatch alarms, EC2 status, metrics, ALB target health, and selected application log events.
-- Send bounded, structured evidence to the selected Amazon Bedrock model.
-- Distinguish observed facts from hypotheses and state confidence/unknowns.
-- Produce a consistent incident report with severity, impact, likely cause, evidence, and recommended next checks.
-- Never perform infrastructure mutations in the initial version.
+## Install
 
-Implementation begins after the monitoring requirements and diagnostic tool contracts are agreed. See [the Bedrock foundation](../docs/bedrock-agent-foundation.md).
+```bash
+cd ai-agent
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -e ".[dev]"
+pytest
+```
+
+## Configure and run
+
+```bash
+export AWS_PROFILE=stack-of-dreams
+export AWS_REGION=ap-southeast-2
+export RESOURCE_NAME_PREFIX=devsync-aiops-lab
+export BEDROCK_MODEL_ID=amazon.nova-lite-v1:0
+
+devsync-aiops "Investigate current alarms and identify unhealthy DevSync components"
+devsync-aiops "Investigate high CPU on the application tier" --output incident-report.json
+```
+
+The default resource prefix matches Terraform project_name and environment defaults. If either changes, set RESOURCE_NAME_PREFIX to the resulting resource prefix.
+
+The first live run requires AWS read permissions for EC2, CloudWatch, ELBv2 and RDS, plus bedrock:InvokeModel for the selected model. See ../docs/iam-permissions.md. Enable model access in the selected region before running.
+
+## Available read-only tools
+
+- list_lab_instances
+- get_instance_health
+- get_ec2_metrics (1–6 hour window)
+- list_active_alarms
+- get_load_balancer_target_health
+- get_rds_health
+
+Resources are discovered using the configured Name-tag prefix. Diagnostics do not start, stop, reboot, terminate, reconfigure, or modify AWS resources. Tool names are allowlisted, inputs are validated, and the tool-call loop is bounded.
+
+## Limits and known gaps
+
+- The first version does not query application logs. Container logs must be reviewed for secrets and configured with redaction and retention before AI analysis.
+- EC2 CPU/network metrics and AWS status checks are queried. Memory and disk metrics are collected by the CloudWatch Agent but are not yet exposed as agent tools.
+- Bedrock output is requested as JSON; malformed model output is returned as an unstructured fallback.
+- Unit tests use fake clients and do not call AWS or Bedrock.
+
+## Cost and safety
+
+Bedrock inference is billed by input/output tokens. CloudWatch custom metrics, log ingestion/storage, and alarms may incur charges. Keep investigations focused, use short retention, and review costs before deployment. Never put AWS keys in source code or committed environment files.
