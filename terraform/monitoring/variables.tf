@@ -1,0 +1,19 @@
+variable "name" {
+  type = string
+}
+
+variable "app_instance_ids" {
+  type = list(string)
+}
+
+variable "alb_arn_suffix" {
+  type = string
+}
+
+variable "target_group_arn_suffix" {
+  type = string
+}
+
+variable "db_instance_identifier" {
+  type = string
+}
