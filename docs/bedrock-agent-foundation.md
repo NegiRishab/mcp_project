@@ -2,7 +2,7 @@
 
 ## Goal and architecture
 
-Build a read-only AI-assisted incident investigation workflow for the DevSync AWS lab. CloudWatch collects operational signals. Python/Boto3 retrieves bounded evidence. Amazon Bedrock Converse API uses tool calling to request approved diagnostics and generates a structured report.
+Build a read-only AI-assisted incident investigation workflow for the DevSync AWS lab. CloudWatch collects operational signals. Python/Boto3 retrieves bounded evidence. Amazon Bedrock Converse API uses the APAC Nova Lite inference profile and tool calling to request approved diagnostics and generates a structured report. Cross-Region inference can route processing to other APAC Regions; review data-residency requirements.
 
 Bedrock does not receive AWS credentials. The local Python process owns the AWS session, validates tool names and arguments, calls Boto3, and returns only the required evidence to the model.
 
