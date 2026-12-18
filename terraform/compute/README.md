@@ -2,4 +2,8 @@
 
 Owns the internet-facing ALB, HTTP listener, target group, and two private application EC2 instances.
 
-Each application host starts the existing frontend, backend, and chat Docker images from the repository Compose file. The first host runs the one-shot PostgreSQL migration. The module receives database endpoints and sensitive credentials from the database module. Application images and application source are not modified.
+Application user data installs and enables Docker, installs the Docker Compose v2 CLI plugin, and prepares `/opt/devsync` for the operator. It does not download Compose files, create environment files, pull images, run migrations, or start application containers.
+
+Deploy the application manually through AWS Systems Manager Session Manager after infrastructure provisioning. Keep the real `.env` file out of Git and Terraform. The Compose definition also expects the RDS CA bundle at `./certs/global-bundle.pem`; place that file in the deployment directory before starting the migration or backend containers.
+
+The database module retains its independent user-data bootstrap for MongoDB and Redis.
