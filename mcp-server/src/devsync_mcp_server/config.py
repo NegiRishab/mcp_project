@@ -13,10 +13,17 @@ class Settings:
     @classmethod
     def from_env(cls) -> "Settings":
         profile = os.getenv("AWS_PROFILE", "stack-of-dreams").strip()
+        prefix = os.getenv(
+            "MCP_RESOURCE_NAME_PREFIX", "devsync-mcp-lab"
+        ).strip()
+        if not prefix or "*" in prefix or "?" in prefix:
+            raise ValueError(
+                "MCP_RESOURCE_NAME_PREFIX must be a non-empty literal prefix "
+                "without wildcard characters."
+            )
+
         return cls(
             aws_region=os.getenv("AWS_REGION", "ap-southeast-2").strip(),
             aws_profile=profile or None,
-            resource_name_prefix=os.getenv(
-                "MCP_RESOURCE_NAME_PREFIX", "devsync-mcp-lab"
-            ).strip(),
+            resource_name_prefix=prefix,
         )
