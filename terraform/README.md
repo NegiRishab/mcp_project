@@ -6,6 +6,7 @@ The root module composes four focused child modules:
 - security: ALB/application/data/RDS security groups, EC2 IAM role and instance profile.
 - database: MongoDB/Redis EC2 host, encrypted MongoDB EBS volume and private PostgreSQL RDS.
 - compute: internet-facing ALB, target group/listener and two private application EC2 instances.
+- monitoring: CloudWatch alarms/dashboard, EventBridge alarm routing, Bedrock investigation Lambda and SNS notifications.
 
 ## EC2 bootstrap behavior
 
@@ -33,7 +34,7 @@ The application source code and published images remain unchanged.
 
 This root uses local Terraform state. Database-generated credentials are stored in Terraform state. Do not commit tfstate, tfvars, plans, or runtime environment files. Keep application .env only on the instances with restrictive permissions or in an approved secrets store. Back up state securely before destructive changes.
 
-The lab can incur ongoing charges from NAT Gateway, EC2, ALB, RDS, EBS, CloudWatch custom metrics/log ingestion, and Bedrock model inference. Stop/destroy resources when not in use, but preserve any data you need first. Review the estimate and plan before applying.
+The lab can incur ongoing charges from NAT Gateway, EC2, ALB, RDS, EBS, CloudWatch custom metrics/log ingestion/alarms/dashboard, Lambda, SNS, and Bedrock model inference. Stop/destroy resources when not in use, but preserve any data you need first. Review the estimate and plan before applying.
 
 ## Validate and plan
 
@@ -47,4 +48,4 @@ AWS_PROFILE=stack-of-dreams terraform -chdir=terraform validate
 AWS_PROFILE=stack-of-dreams terraform -chdir=terraform plan
 ```
 
-Restrict allowed_http_cidrs to a trusted public IP /32. Review account, region, resource changes and costs before applying. Do not apply until the plan has been reviewed and explicitly approved.
+Restrict allowed_http_cidrs to a trusted public IP /32. Review account, region, resource changes and costs before applying. If notification_email is configured, confirm the SNS email subscription after apply. Do not apply until the plan has been reviewed and explicitly approved.
