@@ -41,7 +41,7 @@ mcp_project/
 | Phase | Deliverable | Status |
 |---|---|---|
 | 1 | CloudWatch Agent configuration and EC2 bootstrap integration | <badge>Code prepared; deploy pending</badge> |
-| 2 | Python/Boto3 read-only diagnostics and tests | <badge>Implemented; local test pending</badge> |
+| 2 | Python/Boto3 read-only diagnostics and tests | <badge>Implemented; CI tests passed, local test pending</badge> |
 | 3 | Bedrock Converse tool-use investigation agent | <badge>Implemented; live model test pending</badge> |
 | 4 | Structured incident report and JSON output | <badge>Implemented</badge> |
 | 5 | Recreate lab, deploy DevSync, validate telemetry and simulate incidents | <badge>Awaiting approval</badge> |
@@ -59,7 +59,7 @@ uv run pytest
 uv run devsync-aiops "Investigate current alarms and unhealthy DevSync components"
 ```
 
-The tests use fake AWS clients and do not require a live AWS account. The CLI's live investigation requires the IAM permissions in [docs/iam-permissions.md](docs/iam-permissions.md), an enabled Bedrock model in ap-southeast-2, and a running lab.
+The tests use fake AWS clients and do not require a live AWS account. The CLI's live investigation requires the IAM permissions in [docs/iam-permissions.md](docs/iam-permissions.md), the APAC Nova Lite inference profile enabled from ap-southeast-2 (review cross-Region data handling), and a running lab.
 
 See:
 - [Bedrock architecture and implementation](docs/bedrock-agent-foundation.md)
