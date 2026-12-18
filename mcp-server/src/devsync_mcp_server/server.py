@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-import boto3
 from mcp.server import MCPServer
 
 from devsync_mcp_server.config import Settings
@@ -15,13 +14,10 @@ def create_server(diagnostics: Ec2Diagnostics | None = None) -> MCPServer:
     settings = Settings.from_env()
 
     if diagnostics is None:
-        session = boto3.Session(
-            profile_name=settings.aws_profile,
-            region_name=settings.aws_region,
-        )
         diagnostics = Ec2Diagnostics(
-            ec2_client=session.client("ec2"),
             resource_name_prefix=settings.resource_name_prefix,
+            aws_region=settings.aws_region,
+            aws_profile=settings.aws_profile,
         )
 
     server = MCPServer(
