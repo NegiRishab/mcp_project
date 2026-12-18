@@ -1,11 +1,19 @@
 #!/bin/bash
 set -euo pipefail
 dnf update -y
-dnf install -y docker curl
+dnf install -y docker curl amazon-cloudwatch-agent
 systemctl enable --now docker
 mkdir -p /usr/local/lib/docker/cli-plugins /opt/devsync-data
 curl -fsSL https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-linux-x86_64 -o /usr/local/lib/docker/cli-plugins/docker-compose
 chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+# Configure host telemetry. The EC2 role already includes CloudWatchAgentServerPolicy.
+install -d -m 0755 /opt/aws/amazon-cloudwatch-agent/etc
+curl -fsSL https://raw.githubusercontent.com/NegiRishab/mcp_project/main/monitoring/cloudwatch-agent/amazon-cloudwatch-agent.json \
+  -o /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+  -a fetch-config -m ec2 \
+  -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json -s
 
 # Find the attached EBS device by its NVMe serial (volume ID without hyphens).
 for attempt in $(seq 1 60); do
