@@ -18,17 +18,17 @@ module "security" {
 module "database" {
   source = "./database"
 
-  name                 = local.name
-  private_subnet_ids   = module.networking.private_subnet_ids
-  availability_zones   = module.networking.availability_zones
-  data_security_group  = module.security.data_security_group_id
-  rds_security_group   = module.security.rds_security_group_id
-  instance_profile     = module.security.instance_profile_name
-  mongo_instance_type  = var.mongo_instance_type
-  mongo_volume_size    = var.mongo_volume_size
-  db_instance_class    = var.db_instance_class
-  db_name              = var.db_name
-  db_username          = var.db_username
+  name                = local.name
+  private_subnet_ids  = module.networking.private_subnet_ids
+  availability_zones  = module.networking.availability_zones
+  data_security_group = module.security.data_security_group_id
+  rds_security_group  = module.security.rds_security_group_id
+  instance_profile    = module.security.instance_profile_name
+  mongo_instance_type = var.mongo_instance_type
+  mongo_volume_size   = var.mongo_volume_size
+  db_instance_class   = var.db_instance_class
+  db_name             = var.db_name
+  db_username         = var.db_username
 
   depends_on = [module.networking]
 }
@@ -51,11 +51,12 @@ module "compute" {
 module "monitoring" {
   source = "./monitoring"
 
-  name                   = local.name
-  app_instance_ids       = module.compute.app_instance_ids
-  alb_arn_suffix         = module.compute.alb_arn_suffix
+  name                    = local.name
+  aws_region              = var.aws_region
+  app_instance_ids        = module.compute.app_instance_ids
+  alb_arn_suffix          = module.compute.alb_arn_suffix
   target_group_arn_suffix = module.compute.target_group_arn_suffix
-  db_instance_identifier = module.database.rds_identifier
+  db_instance_identifier  = module.database.rds_identifier
 
   depends_on = [module.compute, module.database]
 }
