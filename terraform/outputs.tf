@@ -42,3 +42,15 @@ output "cloudwatch_dashboard_name" {
 output "cloudwatch_alarm_names" {
   value = module.monitoring.alarm_names
 }
+
+output "incident_agent_name" {
+  value = module.monitoring.incident_agent_name
+}
+
+output "incident_topic_arn" {
+  value = module.monitoring.incident_topic_arn
+}
+
+output "alarm_event_rule_name" {
+  value = module.monitoring.alarm_event_rule_name
+}
