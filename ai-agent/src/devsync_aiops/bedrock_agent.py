@@ -31,6 +31,9 @@ TOOL_SPECS = [
     _tool("get_load_balancer_target_health", "Find lab ALBs by Name tag and return target health.", {}),
     _tool("get_rds_health", "List safe status metadata for lab RDS instances.",
           {"limit": {"type": "integer", "minimum": 1, "maximum": 20}}),
+    _tool("get_rds_metrics", "Get CPU, free memory, free storage and connection metrics for a lab RDS instance over 1-6 hours.",
+          {"identifier": {"type": "string"}, "hours": {"type": "integer", "minimum": 1, "maximum": 6}},
+          ["identifier"]),
 ]
 
 
@@ -46,6 +49,7 @@ class BedrockInvestigator:
             "list_active_alarms": diagnostics.list_active_alarms,
             "get_load_balancer_target_health": diagnostics.get_load_balancer_target_health,
             "get_rds_health": diagnostics.get_rds_health,
+            "get_rds_metrics": diagnostics.get_rds_metrics,
         }
 
     def investigate(self, prompt: str) -> dict[str, Any]:
