@@ -48,6 +48,8 @@ If the model is invoked through an inference profile, scope Bedrock access to th
 
 ## CloudWatch Agent instance role
 
+The Terraform configuration also creates a dedicated Lambda execution role for event-driven investigations. It grants read-only EC2, CloudWatch, ELBv2 and RDS Describe/GetMetricData access, Bedrock invocation for the configured APAC inference profile and destination model resources, SNS Publish to the project topic, and basic Lambda log permissions. It does not grant infrastructure mutation permissions.
+
 The Terraform EC2 role already attaches:
 - AmazonSSMManagedInstanceCore
 - CloudWatchAgentServerPolicy
