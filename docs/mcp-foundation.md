@@ -1,0 +1,66 @@
+# MCP foundation
+
+## Goal
+
+Build a read-only Model Context Protocol (MCP) server that gives an AI investigation workflow safe, structured access to DevSync's operational evidence in AWS. The server is a diagnostic interface, not an autonomous infrastructure operator.
+
+## Separation of responsibilities
+
+1. **Telemetry layer** — CloudWatch Agent and AWS integrations collect host, container, application, ALB, and database signals.
+2. **MCP server** — exposes narrowly scoped, read-only tools that query AWS APIs and return structured evidence.
+3. **AI investigation layer** — later uses Amazon Bedrock to decide which diagnostic tools to call, correlate their results, and draft an incident report.
+4. **Human operator** — reviews findings and decides what action to take. Any future remediation must be separately designed with explicit approval and least privilege.
+
+MCP standardizes how the AI client discovers and invokes tools. It does not itself collect telemetry, provide an LLM, or automatically remediate incidents.
+
+## Initial architecture
+
+For the first development milestone, run the MCP server locally on the developer workstation using the MCP stdio transport and the existing AWS CLI profile. This avoids keeping an always-on server in AWS while we build and test the tool contract. Later, choose a deployment/transport model once the Bedrock integration architecture is settled.
+
+- Language: Python.
+- AWS API client: boto3.
+- Initial transport: stdio.
+- Initial AWS region: ap-southeast-2.
+- Local credentials: AWS profile stack-of-dreams; do not place access keys in source files or environment files committed to Git.
+- Permissions: read-only AWS API access for the specific diagnostic operations.
+- Resource discovery: use stable resource tags and configuration, not captured EC2/VPC/subnet IDs or private IP addresses.
+
+## First tool set
+
+Implement and test tools incrementally:
+
+| Tool | Purpose | AWS API family |
+|---|---|---|
+| list_lab_instances | Find tagged lab EC2 instances and report ID, name, state, AZ, and private IP | EC2 DescribeInstances |
+| get_instance_status | Return EC2 state and system/instance status checks | EC2 DescribeInstances, DescribeInstanceStatus |
+| get_ec2_metrics | Retrieve a bounded time window of CPU/network metrics | CloudWatch GetMetricData |
+| list_active_alarms | Return current alarm state and recent state reason | CloudWatch DescribeAlarms |
+| get_alb_target_health | Report target health and reason codes for the lab ALB | ELBv2 DescribeTargetHealth |
+| query_application_logs | Query a named log group for a bounded time range | CloudWatch Logs APIs |
+
+The first milestone should implement only instance discovery and instance status. Add metrics, alarms, ALB, and logs after the basic MCP lifecycle and tests work.
+
+## Safety and reliability rules
+
+- Read-only by design: no start/stop/reboot/terminate, security-group edits, Terraform apply/destroy, or database writes.
+- Validate all tool inputs; enforce maximum time ranges, result counts, and log-query limits.
+- Use explicit region configuration and handle AWS throttling, missing resources, and access-denied errors cleanly.
+- Return concise structured results with timestamps, units, resource identifiers, and source API context.
+- Do not return secrets, user data, environment variables, credentials, or full configuration blobs.
+- Never assume that a captured resource ID or private IP is still valid after infrastructure recreation.
+- Add unit tests with mocked AWS responses; do not require live AWS resources for the core test suite.
+
+## Build sequence
+
+- [ ] Define repository package layout and Python dependency management.
+- [ ] Create a minimal MCP server and verify tool discovery/call lifecycle.
+- [ ] Implement list_lab_instances using stable tags.
+- [ ] Implement get_instance_status with structured errors.
+- [ ] Add mocked unit tests and input validation.
+- [ ] Add CloudWatch metrics, alarms, ALB health, and log-query tools.
+- [ ] Connect the server to the Bedrock-powered investigation workflow.
+- [ ] Revisit deployment and infrastructure only when the software integration is ready.
+
+## Definition of done for the first milestone
+
+A developer can start the server locally, discover its tools through an MCP client, call the two initial diagnostic tools, receive structured output (including a useful empty result when the lab is destroyed), and run the automated tests without provisioning AWS infrastructure.
