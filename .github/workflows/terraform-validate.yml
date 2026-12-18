@@ -22,7 +22,7 @@ jobs:
         with:
           terraform_version: "1.10.5"
       - name: Check Terraform formatting
-        run: terraform -chdir=terraform fmt -diff -recursive || true
+        run: terraform -chdir=terraform fmt -check -recursive
       - name: Initialize providers without a backend
         run: terraform -chdir=terraform init -backend=false -input=false
       - name: Validate configuration
