@@ -74,16 +74,18 @@ class AwsDiagnostics:
         end = datetime.now(timezone.utc).replace(second=0, microsecond=0)
         start = end - timedelta(hours=hours)
         queries = []
-        for metric, stat, query_id in (
-            ("CPUUtilization", "Average", "cpu"),
-            ("NetworkIn", "Sum", "network_in"),
-            ("NetworkOut", "Sum", "network_out"),
-            ("StatusCheckFailed", "Maximum", "status_failed"),
+        for namespace, metric, stat, query_id in (
+            ("AWS/EC2", "CPUUtilization", "Average", "cpu"),
+            ("AWS/EC2", "NetworkIn", "Sum", "network_in"),
+            ("AWS/EC2", "NetworkOut", "Sum", "network_out"),
+            ("AWS/EC2", "StatusCheckFailed", "Maximum", "status_failed"),
+            ("DevSync/Host", "mem_used_percent", "Average", "memory_used_percent"),
+            ("DevSync/Host", "disk_used_percent", "Maximum", "root_disk_used_percent"),
         ):
             queries.append({
                 "Id": query_id,
                 "MetricStat": {"Metric": {
-                    "Namespace": "AWS/EC2", "MetricName": metric,
+                    "Namespace": namespace, "MetricName": metric,
                     "Dimensions": [{"Name": "InstanceId", "Value": instance_id}],
                 }, "Period": 300, "Stat": stat},
                 "ReturnData": True,
@@ -147,6 +149,39 @@ class AwsDiagnostics:
                 })
             output.append({"name": lb["name"], "state": lb["state"], "target_groups": target_groups})
         return {"load_balancers_found": len(output), "load_balancers": output}
+
+    def get_rds_metrics(self, identifier: str, hours: int = 1) -> dict[str, Any]:
+        if (not isinstance(identifier, str) or not identifier.startswith(self.prefix)
+                or len(identifier) > 63 or not identifier.replace("-", "").isalnum()):
+            raise ValueError("identifier must be a valid RDS identifier in the configured lab")
+        hours = _bounded_int(hours, 1, 6, "hours")
+        end = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+        start = end - timedelta(hours=hours)
+        metrics = (
+            ("CPUUtilization", "Average", "cpu"),
+            ("FreeableMemory", "Average", "freeable_memory"),
+            ("FreeStorageSpace", "Minimum", "free_storage"),
+            ("DatabaseConnections", "Maximum", "connections"),
+        )
+        queries = [{
+            "Id": query_id,
+            "MetricStat": {"Metric": {
+                "Namespace": "AWS/RDS", "MetricName": metric,
+                "Dimensions": [{"Name": "DBInstanceIdentifier", "Value": identifier}],
+            }, "Period": 300, "Stat": stat},
+            "ReturnData": True,
+        } for metric, stat, query_id in metrics]
+        response = self.cloudwatch.get_metric_data(
+            MetricDataQueries=queries, StartTime=start, EndTime=end, ScanBy="TimestampAscending"
+        )
+        values = {
+            result["Label"]: [
+                {"timestamp": ts.isoformat(), "value": value}
+                for ts, value in zip(result.get("Timestamps", []), result.get("Values", []))
+            ]
+            for result in response.get("MetricDataResults", [])
+        }
+        return {"db_instance_identifier": identifier, "period_hours": hours, "metrics": values}
 
     def get_rds_health(self, limit: int = 10) -> dict[str, Any]:
         limit = _bounded_int(limit, 1, 20, "limit")
