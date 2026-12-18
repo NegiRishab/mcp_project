@@ -17,3 +17,7 @@ variable "target_group_arn_suffix" {
 variable "db_instance_identifier" {
   type = string
 }
+
+variable "aws_region" {
+  type = string
+}
