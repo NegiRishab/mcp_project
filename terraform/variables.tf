@@ -79,3 +79,9 @@ variable "notification_email" {
   type        = string
   default     = ""
 }
+
+variable "bedrock_model_id" {
+  description = "Amazon Bedrock inference profile ID used for incident investigations."
+  type        = string
+  default     = "apac.amazon.nova-lite-v1:0"
+}
