@@ -11,7 +11,7 @@ The server does not start, stop, reboot, terminate, or modify AWS resources. It 
 
 - Python 3.11 or newer.
 - uv (recommended) or pip.
-- AWS CLI credentials for the read-only profile configured on your workstation.
+- An AWS CLI profile configured on your workstation with permission to call the EC2 read APIs listed below. The current development default is stack-of-dreams.
 
 ## Configure
 
@@ -53,9 +53,9 @@ Direct execution waits for an MCP host on stdin/stdout. Use the Inspector comman
 
 ## IAM permissions
 
-The local AWS identity needs only the read operations used by the tools:
+The local identity needs only these read operations for the initial tools:
 
 - ec2:DescribeInstances
 - ec2:DescribeInstanceStatus
 
-Use a dedicated least-privilege policy/profile for this server rather than broad administrator permissions. Do not add write actions to the MCP server's role or profile.
+These EC2 describe operations require resource-level access to be granted with Resource "*". For stronger isolation, create a dedicated IAM policy/profile containing only these actions rather than using an administrator identity. Do not add write actions to the MCP server's identity.
