@@ -198,3 +198,151 @@ resource "aws_cloudwatch_dashboard" "operations" {
     ], local.app_widgets)
   })
 }
+
+data "aws_caller_identity" "current" {}
+
+data "archive_file" "incident_agent" {
+  type        = "zip"
+  source_dir  = "${path.module}/../../ai-agent/src"
+  output_path = "${path.root}/.terraform/devsync-aiops-agent.zip"
+}
+
+resource "aws_sns_topic" "incidents" {
+  name              = "${var.name}-incidents"
+  kms_master_key_id = "alias/aws/sns"
+}
+
+resource "aws_sns_topic_subscription" "email" {
+  count     = var.notification_email == "" ? 0 : 1
+  topic_arn = aws_sns_topic.incidents.arn
+  protocol  = "email"
+  endpoint  = var.notification_email
+}
+
+resource "aws_iam_role" "incident_agent" {
+  name = "${var.name}-incident-agent-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = { Service = "lambda.amazonaws.com" }
+      Action = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "incident_agent_logs" {
+  role       = aws_iam_role.incident_agent.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+}
+
+resource "aws_iam_role_policy" "incident_agent_access" {
+  name = "${var.name}-incident-agent-access"
+  role = aws_iam_role.incident_agent.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid = "ReadOnlyDevSyncDiagnostics"
+        Effect = "Allow"
+        Action = [
+          "ec2:DescribeInstances",
+          "ec2:DescribeInstanceStatus",
+          "cloudwatch:DescribeAlarms",
+          "cloudwatch:GetMetricData",
+          "elasticloadbalancing:DescribeLoadBalancers",
+          "elasticloadbalancing:DescribeTags",
+          "elasticloadbalancing:DescribeTargetGroups",
+          "elasticloadbalancing:DescribeTargetHealth",
+          "rds:DescribeDBInstances"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid = "InvokeBedrockAPACProfile"
+        Effect = "Allow"
+        Action = ["bedrock:InvokeModel"]
+        Resource = concat(
+          ["arn:aws:bedrock:${var.aws_region}:${data.aws_caller_identity.current.account_id}:inference-profile/${var.bedrock_model_id}"],
+          [for destination_region in [
+            "ap-northeast-1",
+            "ap-northeast-2",
+            "ap-northeast-3",
+            "ap-south-1",
+            "ap-southeast-1",
+            "ap-southeast-2"
+          ] : "arn:aws:bedrock:${destination_region}::foundation-model/amazon.nova-lite-v1:0"]
+        )
+      },
+      {
+        Sid = "PublishIncidentReport"
+        Effect = "Allow"
+        Action = ["sns:Publish"]
+        Resource = aws_sns_topic.incidents.arn
+      }
+    ]
+  })
+}
+
+resource "aws_cloudwatch_log_group" "incident_agent" {
+  name              = "/aws/lambda/${var.name}-incident-agent"
+  retention_in_days = 14
+}
+
+resource "aws_lambda_function" "incident_agent" {
+  function_name = "${var.name}-incident-agent"
+  description   = "Investigate DevSync CloudWatch alarm transitions using Bedrock and read-only AWS tools."
+  role          = aws_iam_role.incident_agent.arn
+  runtime       = "python3.12"
+  handler       = "devsync_aiops.lambda_handler.handler"
+  filename      = data.archive_file.incident_agent.output_path
+  source_code_hash = data.archive_file.incident_agent.output_base64sha256
+  timeout       = 180
+  memory_size   = 512
+  reserved_concurrent_executions = 1
+
+  environment {
+    variables = {
+      RESOURCE_NAME_PREFIX       = var.name
+      BEDROCK_MODEL_ID           = var.bedrock_model_id
+      BEDROCK_MAX_TOOL_ROUNDS    = "5"
+      SNS_TOPIC_ARN              = aws_sns_topic.incidents.arn
+    }
+  }
+
+  depends_on = [
+    aws_cloudwatch_log_group.incident_agent,
+    aws_iam_role_policy_attachment.incident_agent_logs,
+    aws_iam_role_policy.incident_agent_access
+  ]
+}
+
+resource "aws_cloudwatch_event_rule" "alarm_to_agent" {
+  name        = "${var.name}-alarm-investigation"
+  description = "Invoke the read-only Bedrock investigator when a DevSync alarm enters ALARM."
+
+  event_pattern = jsonencode({
+    source        = ["aws.cloudwatch"]
+    "detail-type" = ["CloudWatch Alarm State Change"]
+    detail = {
+      state = { value = ["ALARM"] }
+      alarmName = [{ prefix = var.name }]
+    }
+  })
+}
+
+resource "aws_cloudwatch_event_target" "incident_agent" {
+  rule      = aws_cloudwatch_event_rule.alarm_to_agent.name
+  target_id = "devsync-bedrock-investigator"
+  arn       = aws_lambda_function.incident_agent.arn
+}
+
+resource "aws_lambda_permission" "allow_eventbridge" {
+  statement_id  = "AllowDevSyncAlarmEventBridge"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.incident_agent.function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = aws_cloudwatch_event_rule.alarm_to_agent.arn
+}
