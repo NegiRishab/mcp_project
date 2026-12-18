@@ -37,3 +37,7 @@ output "rds_endpoint" {
 output "rds_port" {
   value = aws_db_instance.postgres.port
 }
+
+output "rds_identifier" {
+  value = aws_db_instance.postgres.id
+}
