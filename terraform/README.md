@@ -5,13 +5,19 @@ The root module composes four focused child modules:
 - networking: VPC, public/private subnets, internet gateway, NAT gateway and route tables.
 - security: ALB/application/data/RDS security groups, EC2 IAM role and instance profile.
 - database: MongoDB/Redis EC2 host, encrypted MongoDB EBS volume and private PostgreSQL RDS.
-- compute: internet-facing ALB, target group/listener and two private DevSync application EC2 instances.
+- compute: internet-facing ALB, target group/listener and two private application EC2 instances.
 
-The user-data templates remain in ../user_data and are consumed by the compute and database modules. Existing Docker images and Compose definitions are unchanged.
+## Application deployment is intentionally manual
+
+Application EC2 user data only installs and enables Docker, installs the Docker Compose v2 plugin, and prepares `/opt/devsync`. It does not copy application files, create an `.env`, pull images, run migrations, or start containers.
+
+After Terraform provisioning, connect to each private application instance using AWS Systems Manager Session Manager (no inbound SSH is required). Copy the Compose file and your private `.env` into `/opt/devsync`. The Compose file also requires the RDS CA bundle at `/opt/devsync/certs/global-bundle.pem`. Review the migration service and run the migration once from one application host before starting the application services.
+
+The database EC2 instance continues to bootstrap MongoDB and Redis automatically through its separate user-data template.
 
 ## State and secrets
 
-This root uses local Terraform state. Generated credentials are stored in state and user-data, so treat state and plans as sensitive. Never commit tfstate, tfvars, plans, or runtime environment files. Back up state securely before destructive changes.
+This root uses local Terraform state. Database-generated credentials are still stored in Terraform state. Do not commit tfstate, tfvars, plans, or runtime environment files. Keep the application `.env` file only on the instances (with restrictive permissions) or in an approved secrets store. Back up state securely before destructive changes.
 
 ## Validate and plan
 
