@@ -17,13 +17,16 @@ MCP standardizes how the AI client discovers and invokes tools. It does not itse
 
 For the first development milestone, run the MCP server locally on the developer workstation using the MCP stdio transport and the existing AWS CLI profile. This avoids keeping an always-on server in AWS while we build and test the tool contract. Later, choose a deployment/transport model once the Bedrock integration architecture is settled.
 
-- Language: Python.
+- Language: Python 3.11+.
+- SDK: official MCP Python SDK v2 (MCPServer API).
 - AWS API client: boto3.
 - Initial transport: stdio.
 - Initial AWS region: ap-southeast-2.
 - Local credentials: AWS profile stack-of-dreams; do not place access keys in source files or environment files committed to Git.
 - Permissions: read-only AWS API access for the specific diagnostic operations.
-- Resource discovery: use stable resource tags and configuration, not captured EC2/VPC/subnet IDs or private IP addresses.
+- Resource discovery: use the stable EC2 Name tag prefix devsync-mcp-lab-*, not captured instance IDs or private IP addresses.
+
+The official SDK's current v2 API uses the MCPServer class from mcp.server; older v1 examples using FastMCP are not interchangeable. See the official [Python SDK](https://github.com/modelcontextprotocol/python-sdk), [running the server](https://py.sdk.modelcontextprotocol.io/run/), and [v1-to-v2 migration guide](https://py.sdk.modelcontextprotocol.io/migration/).
 
 ## First tool set
 
@@ -38,7 +41,7 @@ Implement and test tools incrementally:
 | get_alb_target_health | Report target health and reason codes for the lab ALB | ELBv2 DescribeTargetHealth |
 | query_application_logs | Query a named log group for a bounded time range | CloudWatch Logs APIs |
 
-The first milestone should implement only instance discovery and instance status. Add metrics, alarms, ALB, and logs after the basic MCP lifecycle and tests work.
+The first milestone implements only instance discovery and instance status. Add metrics, alarms, ALB, and logs after the basic MCP lifecycle and tests work.
 
 ## Safety and reliability rules
 
@@ -52,11 +55,12 @@ The first milestone should implement only instance discovery and instance status
 
 ## Build sequence
 
-- [ ] Define repository package layout and Python dependency management.
-- [ ] Create a minimal MCP server and verify tool discovery/call lifecycle.
-- [ ] Implement list_lab_instances using stable tags.
-- [ ] Implement get_instance_status with structured errors.
-- [ ] Add mocked unit tests and input validation.
+- [x] Define repository package layout and Python dependency management.
+- [x] Create a minimal MCP server and register the initial tools.
+- [x] Implement list_lab_instances using stable Name tags.
+- [x] Implement get_instance_status with input validation and lab-scope checks.
+- [ ] Run the local unit and MCP in-memory integration tests.
+- [ ] Verify tool discovery and invocation using MCP Inspector.
 - [ ] Add CloudWatch metrics, alarms, ALB health, and log-query tools.
 - [ ] Connect the server to the Bedrock-powered investigation workflow.
 - [ ] Revisit deployment and infrastructure only when the software integration is ready.
