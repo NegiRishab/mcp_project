@@ -73,3 +73,9 @@ variable "allowed_http_cidrs" {
   type        = list(string)
   default     = ["0.0.0.0/0"]
 }
+
+variable "notification_email" {
+  description = "Optional email endpoint for incident notifications. Confirm the SNS subscription after deployment."
+  type        = string
+  default     = ""
+}
