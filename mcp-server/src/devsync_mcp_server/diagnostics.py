@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 
 
@@ -16,11 +17,27 @@ class Ec2Diagnostics:
 
     def __init__(
         self,
-        ec2_client: Any,
+        ec2_client: Any | None = None,
         resource_name_prefix: str = "devsync-mcp-lab",
+        aws_region: str = "ap-southeast-2",
+        aws_profile: str | None = "stack-of-dreams",
     ) -> None:
         self._ec2 = ec2_client
+        self._resource_name_prefix = resource_name_prefix
+        self._aws_region = aws_region
+        self._aws_profile = aws_profile
         self._name_filter = f"{resource_name_prefix}*"
+
+    @property
+    def ec2(self) -> Any:
+        """Create the AWS client only when a tool is actually called."""
+        if self._ec2 is None:
+            session = boto3.Session(
+                profile_name=self._aws_profile,
+                region_name=self._aws_region,
+            )
+            self._ec2 = session.client("ec2")
+        return self._ec2
 
     def list_lab_instances(self) -> dict[str, Any]:
         """List EC2 instances whose Name tag belongs to this lab prefix."""
@@ -34,7 +51,7 @@ class Ec2Diagnostics:
 
         try:
             while True:
-                response = self._ec2.describe_instances(**request)
+                response = self.ec2.describe_instances(**request)
                 for reservation in response.get("Reservations", []):
                     for instance in reservation.get("Instances", []):
                         instances.append(self._serialize_instance(instance))
@@ -62,7 +79,7 @@ class Ec2Diagnostics:
             }
 
         try:
-            response = self._ec2.describe_instances(
+            response = self.ec2.describe_instances(
                 InstanceIds=[instance_id],
                 Filters=[
                     {"Name": "tag:Name", "Values": [self._name_filter]},
@@ -83,7 +100,7 @@ class Ec2Diagnostics:
                 }
 
             instance = self._serialize_instance(matches[0])
-            status_response = self._ec2.describe_instance_status(
+            status_response = self.ec2.describe_instance_status(
                 InstanceIds=[instance_id],
                 IncludeAllInstances=True,
             )
