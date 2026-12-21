@@ -1,41 +1,89 @@
 #!/bin/bash
-set -euo pipefail
-dnf update -y
-dnf install -y docker curl amazon-cloudwatch-agent
-systemctl enable --now docker
-mkdir -p /usr/local/lib/docker/cli-plugins /opt/devsync-data
-curl -fsSL https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-linux-x86_64 -o /usr/local/lib/docker/cli-plugins/docker-compose
-chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+set -Eeuo pipefail
 
-# Configure host telemetry. The EC2 role already includes CloudWatchAgentServerPolicy.
+# Keep a dedicated bootstrap log and also stream output to the EC2 console.
+exec > >(tee -a /var/log/devsync-bootstrap.log /dev/console) 2>&1
+trap 'rc=$?; echo "ERROR: database bootstrap failed at line ${LINENO} (exit ${rc})" >&2; exit "${rc}"' ERR
+
+retry_curl() {
+  curl --fail --location --silent --show-error \
+    --connect-timeout 15 --max-time 300 \
+    --retry 5 --retry-all-errors --retry-delay 3 "$@"
+}
+
+echo "[$(date -Is)] Starting DevSync database host bootstrap"
+
+# Amazon Linux 2023 includes curl-minimal. Do not install the conflicting full curl package.
+dnf update -y
+dnf install -y docker amazon-cloudwatch-agent xfsprogs
+
+command -v curl
+command -v mkfs.xfs
+systemctl enable --now docker
+systemctl is-active --quiet docker
+
+# Install a pinned Docker Compose release and verify its published SHA-256 digest.
+COMPOSE_VERSION="v5.8.1"
+COMPOSE_PATH="/usr/local/lib/docker/cli-plugins/docker-compose"
+install -d -m 0755 /usr/local/lib/docker/cli-plugins /opt/devsync-data
+retry_curl "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/docker-compose-linux-x86_64" -o "${COMPOSE_PATH}"
+echo "cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359  ${COMPOSE_PATH}" | sha256sum --check -
+chmod 0755 "${COMPOSE_PATH}"
+docker --version
+docker compose version
+
+# Configure host telemetry. The EC2 role includes CloudWatchAgentServerPolicy.
 install -d -m 0755 /opt/aws/amazon-cloudwatch-agent/etc
-curl -fsSL https://raw.githubusercontent.com/NegiRishab/mcp_project/main/monitoring/cloudwatch-agent/amazon-cloudwatch-agent.json \
+retry_curl "https://raw.githubusercontent.com/NegiRishab/mcp_project/main/monitoring/cloudwatch-agent/amazon-cloudwatch-agent.json" \
   -o /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
 /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
   -a fetch-config -m ec2 \
   -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json -s
 
-# Find the attached EBS device by its NVMe serial (volume ID without hyphens).
+# Find the attached EBS volume by its NVMe serial (volume ID without hyphens).
+DEVICE=""
 for attempt in $(seq 1 60); do
   DEVICE=$(lsblk -ndo NAME,SERIAL | awk '$2=="${replace(ebs_volume_id, "-", "")}" {print "/dev/"$1}')
-  if [ -n "$DEVICE" ]; then break; fi
+  if [ -n "${DEVICE}" ]; then
+    break
+  fi
+  echo "Waiting for the MongoDB EBS volume (attempt ${attempt}/60)"
   sleep 5
 done
-if [ -z "$DEVICE" ]; then echo "Unable to locate EBS volume" >&2; exit 1; fi
-if ! blkid "$DEVICE"; then mkfs -t xfs "$DEVICE"; fi
-mkdir -p /data/mongodb
-UUID=$(blkid -s UUID -o value "$DEVICE")
-grep -q "$UUID" /etc/fstab || echo "UUID=$UUID /data/mongodb xfs defaults,nofail 0 2" >> /etc/fstab
-mount -a
-chown -R 999:999 /data/mongodb
+if [ -z "${DEVICE}" ]; then
+  echo "ERROR: Unable to locate the attached MongoDB EBS volume" >&2
+  exit 1
+fi
 
-curl -fsSL '${compose_url}' -o /opt/devsync-data/database-compose.yml
+# Format only a blank device. Never overwrite an existing filesystem.
+if blkid "${DEVICE}" >/dev/null 2>&1; then
+  echo "Existing filesystem detected on ${DEVICE}; preserving it."
+else
+  mkfs.xfs -f "${DEVICE}"
+fi
+
+install -d -m 0755 /data/mongodb
+UUID=$(blkid -s UUID -o value "${DEVICE}")
+if ! grep -q "UUID=${UUID} /data/mongodb " /etc/fstab; then
+  echo "UUID=${UUID} /data/mongodb xfs defaults,nofail 0 2" >> /etc/fstab
+fi
+mountpoint -q /data/mongodb || mount /data/mongodb
+chown 999:999 /data/mongodb
+
+# Fetch the database Compose definition and create a root-readable secrets file.
+retry_curl "${compose_url}" -o /opt/devsync-data/database-compose.yml
+umask 077
 cat > /opt/devsync-data/.env <<'ENVVARS'
 MONGO_ROOT_USERNAME=${mongo_username}
 MONGO_ROOT_PASSWORD=${mongo_password}
 REDIS_PASSWORD=${redis_password}
 ENVVARS
-chmod 600 /opt/devsync-data/.env
+chmod 0600 /opt/devsync-data/.env
+
 cd /opt/devsync-data
+docker compose --env-file .env -f database-compose.yml config --quiet
 docker compose --env-file .env -f database-compose.yml pull
-docker compose --env-file .env -f database-compose.yml up -d
+docker compose --env-file .env -f database-compose.yml up -d --wait --wait-timeout 180
+docker compose --env-file .env -f database-compose.yml ps
+
+echo "[$(date -Is)] DevSync database host bootstrap completed successfully"
