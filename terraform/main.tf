@@ -51,9 +51,12 @@ module "compute" {
 module "monitoring" {
   source = "./monitoring"
 
-  name                    = local.name
-  aws_region              = var.aws_region
-  app_instance_ids        = module.compute.app_instance_ids
+  name       = local.name
+  aws_region = var.aws_region
+  app_instance_ids = {
+    app_1 = module.compute.app_instance_ids[0]
+    app_2 = module.compute.app_instance_ids[1]
+  }
   alb_arn_suffix          = module.compute.alb_arn_suffix
   target_group_arn_suffix = module.compute.target_group_arn_suffix
   db_instance_identifier  = module.database.rds_identifier
