@@ -1,7 +1,7 @@
 resource "aws_cloudwatch_metric_alarm" "app_cpu" {
-  for_each = toset(var.app_instance_ids)
+  for_each = var.app_instance_ids
 
-  alarm_name          = "${var.name}-app-cpu-${replace(each.value, "i-", "")}"
+  alarm_name          = "${var.name}-app-cpu-${each.key}"
   alarm_description   = "Application EC2 CPU utilization is high."
   namespace           = "AWS/EC2"
   metric_name         = "CPUUtilization"
@@ -16,9 +16,9 @@ resource "aws_cloudwatch_metric_alarm" "app_cpu" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "app_status_check" {
-  for_each = toset(var.app_instance_ids)
+  for_each = var.app_instance_ids
 
-  alarm_name          = "${var.name}-app-status-${replace(each.value, "i-", "")}"
+  alarm_name          = "${var.name}-app-status-${each.key}"
   alarm_description   = "An application EC2 instance failed a system or instance status check."
   namespace           = "AWS/EC2"
   metric_name         = "StatusCheckFailed"
@@ -100,7 +100,7 @@ resource "aws_cloudwatch_metric_alarm" "rds_free_storage" {
 
 locals {
   app_widgets = flatten([
-    for index, instance_id in var.app_instance_ids : [
+    for index, instance_id in values(var.app_instance_ids) : [
       {
         type   = "metric"
         x      = 0
