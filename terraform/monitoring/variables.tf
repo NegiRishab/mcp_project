@@ -3,7 +3,8 @@ variable "name" {
 }
 
 variable "app_instance_ids" {
-  type = list(string)
+  description = "Application EC2 instance IDs keyed by stable logical names."
+  type        = map(string)
 }
 
 variable "alb_arn_suffix" {
