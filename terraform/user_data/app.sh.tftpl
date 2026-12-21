@@ -1,23 +1,45 @@
 #!/bin/bash
-set -euo pipefail
+set -Eeuo pipefail
 
+# Keep a dedicated bootstrap log and also stream output to the EC2 console.
+exec > >(tee -a /var/log/devsync-bootstrap.log /dev/console) 2>&1
+trap 'rc=$?; echo "ERROR: application bootstrap failed at line ${LINENO} (exit ${rc})" >&2; exit "${rc}"' ERR
+
+retry_curl() {
+  curl --fail --location --silent --show-error \
+    --connect-timeout 15 --max-time 300 \
+    --retry 5 --retry-all-errors --retry-delay 3 "$@"
+}
+
+echo "[$(date -Is)] Starting DevSync application host bootstrap"
+
+# Amazon Linux 2023 includes curl-minimal. Do not install the conflicting full curl package.
 dnf update -y
-dnf install -y docker curl amazon-cloudwatch-agent
+dnf install -y docker amazon-cloudwatch-agent
+
+command -v curl
 systemctl enable --now docker
+systemctl is-active --quiet docker
 
-# Install the Docker Compose v2 CLI plugin. Do not deploy or start the application here.
+# Install a pinned Docker Compose release and verify its published SHA-256 digest.
+COMPOSE_VERSION="v5.8.1"
+COMPOSE_PATH="/usr/local/lib/docker/cli-plugins/docker-compose"
 install -d -m 0755 /usr/local/lib/docker/cli-plugins
-curl -fsSL https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-linux-x86_64 \
-  -o /usr/local/lib/docker/cli-plugins/docker-compose
-chmod 0755 /usr/local/lib/docker/cli-plugins/docker-compose
+retry_curl "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/docker-compose-linux-x86_64" -o "${COMPOSE_PATH}"
+echo "cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359  ${COMPOSE_PATH}" | sha256sum --check -
+chmod 0755 "${COMPOSE_PATH}"
+docker --version
+docker compose version
 
-# Configure host telemetry. The EC2 role already includes CloudWatchAgentServerPolicy.
+# Configure host telemetry. The EC2 role includes CloudWatchAgentServerPolicy.
 install -d -m 0755 /opt/aws/amazon-cloudwatch-agent/etc
-curl -fsSL https://raw.githubusercontent.com/NegiRishab/mcp_project/main/monitoring/cloudwatch-agent/amazon-cloudwatch-agent.json \
+retry_curl "https://raw.githubusercontent.com/NegiRishab/mcp_project/main/monitoring/cloudwatch-agent/amazon-cloudwatch-agent.json" \
   -o /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
 /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
   -a fetch-config -m ec2 \
   -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json -s
 
-# Prepare a working directory for the operator's manual deployment through SSM.
+# Prepare the application deployment directory for the SSM operator session.
 install -d -o ssm-user -g ssm-user -m 0750 /opt/devsync
+
+echo "[$(date -Is)] DevSync application host bootstrap completed successfully"
