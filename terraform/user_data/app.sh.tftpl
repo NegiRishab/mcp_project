@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 # Keep a dedicated bootstrap log and also stream output to the EC2 console.
 exec > >(tee -a /var/log/devsync-bootstrap.log /dev/console) 2>&1
-trap 'rc=$?; echo "ERROR: application bootstrap failed at line ${LINENO} (exit ${rc})" >&2; exit "${rc}"' ERR
+trap 'rc=$?; echo "ERROR: application bootstrap failed at line $LINENO (exit $rc)" >&2; exit "$rc"' ERR
 
 retry_curl() {
   curl --fail --location --silent --show-error \
@@ -25,9 +25,9 @@ systemctl is-active --quiet docker
 COMPOSE_VERSION="v5.8.1"
 COMPOSE_PATH="/usr/local/lib/docker/cli-plugins/docker-compose"
 install -d -m 0755 /usr/local/lib/docker/cli-plugins
-retry_curl "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/docker-compose-linux-x86_64" -o "${COMPOSE_PATH}"
-echo "cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359  ${COMPOSE_PATH}" | sha256sum --check -
-chmod 0755 "${COMPOSE_PATH}"
+retry_curl "https://github.com/docker/compose/releases/download/$COMPOSE_VERSION/docker-compose-linux-x86_64" -o "$COMPOSE_PATH"
+echo "cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359  $COMPOSE_PATH" | sha256sum --check -
+chmod 0755 "$COMPOSE_PATH"
 docker --version
 docker compose version
 
