@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 # Keep a dedicated bootstrap log and also stream output to the EC2 console.
 exec > >(tee -a /var/log/devsync-bootstrap.log /dev/console) 2>&1
-trap 'rc=$?; echo "ERROR: database bootstrap failed at line ${LINENO} (exit ${rc})" >&2; exit "${rc}"' ERR
+trap 'rc=$?; echo "ERROR: database bootstrap failed at line $LINENO (exit $rc)" >&2; exit "$rc"' ERR
 
 retry_curl() {
   curl --fail --location --silent --show-error \
@@ -26,9 +26,9 @@ systemctl is-active --quiet docker
 COMPOSE_VERSION="v5.8.1"
 COMPOSE_PATH="/usr/local/lib/docker/cli-plugins/docker-compose"
 install -d -m 0755 /usr/local/lib/docker/cli-plugins /opt/devsync-data
-retry_curl "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/docker-compose-linux-x86_64" -o "${COMPOSE_PATH}"
-echo "cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359  ${COMPOSE_PATH}" | sha256sum --check -
-chmod 0755 "${COMPOSE_PATH}"
+retry_curl "https://github.com/docker/compose/releases/download/$COMPOSE_VERSION/docker-compose-linux-x86_64" -o "$COMPOSE_PATH"
+echo "cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359  $COMPOSE_PATH" | sha256sum --check -
+chmod 0755 "$COMPOSE_PATH"
 docker --version
 docker compose version
 
@@ -44,28 +44,28 @@ retry_curl "https://raw.githubusercontent.com/NegiRishab/mcp_project/main/monito
 DEVICE=""
 for attempt in $(seq 1 60); do
   DEVICE=$(lsblk -ndo NAME,SERIAL | awk '$2=="${replace(ebs_volume_id, "-", "")}" {print "/dev/"$1}')
-  if [ -n "${DEVICE}" ]; then
+  if [ -n "$DEVICE" ]; then
     break
   fi
-  echo "Waiting for the MongoDB EBS volume (attempt ${attempt}/60)"
+  echo "Waiting for the MongoDB EBS volume (attempt $attempt/60)"
   sleep 5
 done
-if [ -z "${DEVICE}" ]; then
+if [ -z "$DEVICE" ]; then
   echo "ERROR: Unable to locate the attached MongoDB EBS volume" >&2
   exit 1
 fi
 
 # Format only a blank device. Never overwrite an existing filesystem.
-if blkid "${DEVICE}" >/dev/null 2>&1; then
-  echo "Existing filesystem detected on ${DEVICE}; preserving it."
+if blkid "$DEVICE" >/dev/null 2>&1; then
+  echo "Existing filesystem detected on $DEVICE; preserving it."
 else
-  mkfs.xfs -f "${DEVICE}"
+  mkfs.xfs -f "$DEVICE"
 fi
 
 install -d -m 0755 /data/mongodb
-UUID=$(blkid -s UUID -o value "${DEVICE}")
-if ! grep -q "UUID=${UUID} /data/mongodb " /etc/fstab; then
-  echo "UUID=${UUID} /data/mongodb xfs defaults,nofail 0 2" >> /etc/fstab
+UUID=$(blkid -s UUID -o value "$DEVICE")
+if ! grep -q "UUID=$UUID /data/mongodb " /etc/fstab; then
+  echo "UUID=$UUID /data/mongodb xfs defaults,nofail 0 2" >> /etc/fstab
 fi
 mountpoint -q /data/mongodb || mount /data/mongodb
 chown 999:999 /data/mongodb
